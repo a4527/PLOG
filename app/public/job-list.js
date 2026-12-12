@@ -79,7 +79,17 @@
           }
         }
       }
-      cell(row, job.title, job.company).className = 'job-title';
+      const title = cell(row, job.title, job.company);
+      title.className = 'job-title';
+      if (records?.length) {
+        const open = document.createElement('button');
+        open.type = 'button';
+        open.className = 'job-editor-link';
+        open.textContent = job.title;
+        open.setAttribute('aria-label', job.title+' 지원 기록 편집');
+        open.addEventListener('click', () => document.dispatchEvent(new CustomEvent('edit-job', {detail:job})));
+        title.replaceChildren(open);
+      }
       for (const value of [job.experience, job.recruitmentMethod, job.platform]) {
         row.insertCell().append(jobOptions.chip(value || '—'));
       }
@@ -91,14 +101,8 @@
       recruitment.dataset.tone = jobOptions.tone(recruitment.textContent);
       if (records) {
         const documents = row.insertCell();
-        if (!records.length) documents.textContent = '—';
-        for (const record of records) {
-          const button = document.createElement('button');
-          button.type = 'button';
-          button.textContent = record.attachment_count ? '첨부 '+record.attachment_count+'개' : '지원 상세';
-          button.addEventListener('click', () => document.dispatchEvent(new CustomEvent('edit-job', { detail: job })));
-          documents.append(button);
-        }
+        const count = records.reduce((total, record) => total + (record.attachment_count ?? 0), 0);
+        documents.textContent = count ? '첨부 '+count+'개' : '—';
       }
     }
     previous.disabled = data.page <= 1;
