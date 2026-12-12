@@ -1,0 +1,172 @@
+.workspace h2 {
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: -.025em;
+}
+
+.views {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-bottom: 18px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f0edf6;
+}
+
+.views button {
+  flex: 0 0 auto;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  padding-inline: 13px;
+  white-space: nowrap;
+}
+
+.views button[aria-pressed="true"] {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--accent-dark);
+  font-weight: 730;
+  box-shadow: 0 2px 5px #30244b12;
+}
+
+.workspace section {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  margin-bottom: 14px;
+}
+
+.workspace-heading, .schedule-controls, .jobs-pager {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 18px;
+}
+
+.workspace-heading { justify-content: space-between; }
+#message:empty, #editorMessage:empty { display: none; }
+#message, #privateHint { margin: 0 0 14px; }
+#signIn { padding: 16px 18px; }
+.workspace form {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-block: 8px;
+}
+
+.workspace label { display: grid; gap: 4px; }
+.workspace textarea { width: 100%; resize: vertical; padding: 8px; }
+.wide { width: 100%; }
+.workspace #jobFilters {
+  padding: 0 18px 14px;
+  gap: 10px;
+}
+.filters label { font-size: 12px; color: var(--muted); }
+.filters label:has(input[type="checkbox"]) { display: flex; align-items: center; min-height: 36px; }
+.filters .search-control { flex: 1 1 195px; max-width: 330px; }
+.search-control input { width: 100%; }
+.filters button[type="submit"], .workspace .primary {
+  color: white;
+  border-color: var(--accent);
+  background: var(--accent);
+  font-weight: 650;
+}
+
+.jobs-table { overflow-x: auto; }
+.jobs-table table {
+  width: 100%;
+  min-width: 790px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+.jobs-table table:has(.private-column:not([hidden])) { min-width: 1060px; }
+.jobs-table th, .jobs-table td { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.jobs-table :is(th, td):first-child { padding-left: 18px; }
+.jobs-table th { background: #f5f2f9; color: #514666; vertical-align: top; white-space: nowrap; }
+.jobs-table tbody tr:hover { background: #faf7ff; }
+.jobs-table td { vertical-align: middle; }
+.jobs-table td:has(.inline-option) { white-space: nowrap; }
+.column-filter :is(select, input) { min-height: 28px; padding: 2px 5px; max-width: 135px; font-size: 12px; }
+.job-title { display: block; min-width: 170px; font-weight: 720; line-height: 1.4; }
+.job-meta { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+.source-url { display: block; width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.job-editor-link {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  color: var(--accent-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.chip {
+  display: inline-block;
+  background: #eeebf3;
+  color: #514766;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  padding: 3px 7px;
+}
+.chip[data-tone="blue"] { background: #e1ecff; color: #274979; }
+.chip[data-tone="green"] { background: #dff1e9; color: #245745; }
+.chip[data-tone="purple"] { background: #eee4fc; color: #63428d; }
+.chip[data-tone="red"] { background: #fae4e7; color: #873243; }
+.chip[data-tone="amber"] { background: #f8ecd9; color: #754821; }
+.inline-option { max-width: 116px; min-height: 30px; border-color: transparent; }
+.jobs-pager { justify-content: flex-end; }
+.jobs-pager button { min-height: 32px; }
+
+.board {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(205px, 1fr);
+  gap: 10px;
+  overflow-x: auto;
+  padding: 0 18px 16px;
+}
+.lane { align-self: start; padding: 10px; border: 1px solid var(--line); border-radius: 11px; background: #f5f3f9; }
+.lane[data-tone="green"] { background: #f2f8f5; }
+.lane[data-tone="blue"] { background: #f2f6fe; }
+.lane[data-tone="purple"] { background: #f6f0fc; }
+.lane[data-tone="red"] { background: #fcf3f4; }
+.lane h3 { margin: 0 0 8px; }
+.lane button { width: 100%; text-align: left; margin-bottom: 5px; }
+.lane .board-card { display: grid; gap: 6px; justify-items: start; padding: 12px; overflow-wrap: anywhere; }
+.board-add { border-style: dashed; background: transparent; color: var(--accent-dark); }
+.schedule-controls { padding-top: 0; }
+#monthLabel { margin-right: auto; padding-inline: 5px; }
+.calendar-scroll { overflow: auto; margin: 0 18px 14px; }
+.month-grid { display: grid; grid-template-columns: repeat(7, minmax(110px, 1fr)); min-width: 770px; gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.weekday, .day { padding: 8px; background: var(--surface); }
+.weekday { background: #f5f2f9; font-weight: 650; text-align: center; }
+.day { min-height: 100px; }
+.day time { display: block; margin-bottom: 5px; }
+.day.today { background: #f3ecfe; }
+.event { display: block; margin: 4px 0; padding: 4px 7px; border-radius: 6px; background: #e9eeff; overflow-wrap: anywhere; }
+.event[data-kind="stage"] { background: #eee4fc; }
+.event[data-kind="applied"] { background: #e2f3eb; }
+button.event { text-align: left; width: 100%; }
+.timeline { padding-left: 22px; }
+.timeline li { padding: 6px 0 6px 10px; border-left: 2px solid var(--line); }
+details { padding: 10px 18px; border-top: 1px solid var(--line); }
+details summary { cursor: pointer; font-weight: 650; }
+dialog { width: min(700px, calc(100% - 24px)); max-height: 85vh; border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; color: var(--ink); }
+dialog::backdrop { background: #28203d77; }
+
+@media (max-width: 600px) {
+  .views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .views button { padding-inline: 4px; font-size: 12px; }
+  .workspace-heading, .schedule-controls, .jobs-pager { padding-inline: 12px; }
+  .workspace #jobFilters { padding-inline: 12px; }
+  .filters .search-control { flex-basis: 100%; max-width: none; }
+  .board { padding-inline: 12px; }
+  .calendar-scroll { margin-inline: 12px; }
+}

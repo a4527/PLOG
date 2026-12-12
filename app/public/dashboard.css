@@ -1,0 +1,32 @@
+.dashboard { max-width: 1340px; }
+.dashboard .page-title { margin-bottom: 9px; }
+.dashboard .note { margin: 0 0 18px; max-width: 72ch; color: var(--muted); font-size: 13px; }
+.dashboard .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 16px 0; }
+.dashboard .card { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(16px, 2vw, 24px); }
+.dashboard h2 { margin: 0 0 9px; font-size: 17px; letter-spacing: -.025em; }
+.dashboard .stat { display: flex; flex-direction: column; min-height: 140px; }
+.dashboard .stat.active { background: var(--accent-soft); border-color: #dfd2f7; }
+.dashboard .number { font-size: clamp(35px, 5vw, 54px); line-height: 1.05; font-weight: 760; letter-spacing: -.06em; color: var(--accent-dark); margin: 12px 0 8px; }
+.dashboard .controls { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.dashboard .analysis-scope { gap: 8px 12px; border-block: 1px solid var(--line); padding: 12px 0; }
+.dashboard .full { grid-column: 1 / -1; }
+.dashboard .tiny, .dashboard .muted { font-size: 12px; color: var(--muted); }
+.dashboard p { margin: 5px 0 0; }
+.dashboard p:empty { display: none; }
+.dashboard .plot { height: 280px; position: relative; }
+.dashboard .plot canvas { max-width: 100%; }
+.dashboard .error { background: #fbe9ec; padding: 10px; border-radius: 8px; }
+.dashboard .skill-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 14px; margin-top: 10px; }
+.dashboard .skill-panel { border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+.dashboard .skill-panel h3 { font-size: 13px; margin: 0 0 10px; }
+.dashboard .skill-header { display: flex; justify-content: space-between; align-items: start; gap: 8px; flex-wrap: wrap; }
+.dashboard .skill-donut { height: 260px; }
+.dashboard .skill-details { height: 330px; }
+.dashboard .skill-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-top: 5px; }
+.dashboard .skill-legend button { border: 0; background: transparent; text-align: left; padding: 6px 5px; font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; min-width: 0; }
+.dashboard .skill-legend button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-dark); font-weight: 650; }
+.dashboard .skill-legend .dot { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+.dashboard .skill-legend .name { flex: 1; min-width: 0; }
+@media (max-width: 700px) {
+  .dashboard .grid, .dashboard .skill-layout { grid-template-columns: minmax(0, 1fr); }
+}
