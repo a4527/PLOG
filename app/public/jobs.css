@@ -170,3 +170,7 @@ dialog::backdrop { background: #28203d77; }
   .board { padding-inline: 12px; }
   .calendar-scroll { margin-inline: 12px; }
 }
+
+.submitted-files .source-url { margin-bottom: 4px; }
+.submitted-files button { min-height: 29px; white-space: nowrap; }
+.document-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; }

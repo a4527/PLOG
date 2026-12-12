@@ -10,6 +10,8 @@
 - Vercel 운영 배포는 `a4527/PLOG`의 `main`에서 빌드하며 기존 운영 URL을 유지한다.
 - 다음 작업은 Notion 임베드 표시와 운영 데이터·통계 대조, Preview의 인증된 예약 실행 검증이다.
 
+- `feature/submitted-document-links`의 제출한 서류 링크 저장을 검토한다. 운영 DB 마이그레이션 없이 기존 관리자 API를 확장한다.
+
 ## 현재 상태
 
 | 영역 | 상태 |

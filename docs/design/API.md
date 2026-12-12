@@ -9,6 +9,8 @@
 - `/api/manage/session`은 세션 확인(`GET`), 로그인(`POST`), 로그아웃(`DELETE`)을 처리합니다.
 - `/api/manage/records`는 관리자 세션을 확인한 뒤 지원·전형 기록을 조회(`GET`), 생성(`POST`), 수정(`PATCH`)합니다. 세션이 없으면 401을 반환합니다.
 
+- 지원 응답의 `submitted_documents`는 관리자에게만 내려가는 Google Drive 링크 목록입니다. `kind: "document"`의 `POST`는 `changes.job_id`와 `changes.document: {name, url}`을 받습니다. `PATCH`는 지원 기록 `id`와 함께 `changes.document`를 저장하거나 `changes.remove`의 링크 ID를 삭제합니다. 같은 지원 기록에 같은 URL을 다시 저장하면 이름을 갱신합니다.
+
 ## 공고 자동화
 
 자동화 호출에는 `Authorization: Bearer <AUTOMATION_API_KEY>`를 사용한다. 자동화 DB 역할은 공고·분류·출처와 수신 이력만 읽거나 쓸 수 있다. 대시보드 조회와 관리자 세션에는 각각 별도 역할을 사용한다.

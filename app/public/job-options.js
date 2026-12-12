@@ -1,6 +1,21 @@
 const jobOptions = {
   statuses: ['준비 중', '지원 완료', '면접', '합격', '불합격'],
   stages: ['대기', '서류', '코테', '과제', '1차 면접', '2차 면접'],
+  documentLink(item) {
+    try {
+      const url = new URL(item.url);
+      if (url.protocol !== 'https:' || url.username || url.password || url.port ||
+          !['drive.google.com', 'docs.google.com'].includes(url.hostname)) return null;
+      const link = document.createElement('a');
+      link.href = url.href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = item.name;
+      return link;
+    } catch {
+      return null;
+    }
+  },
   applicationStatus(value) {
     const status = value?.trim();
     return status && !['미지원', '미지정'].includes(status) ? value : '';

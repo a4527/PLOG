@@ -7,7 +7,7 @@
 | 데이터 | 주요 테이블과 용도 |
 | --- | --- |
 | 채용공고 | `companies`, `job_postings`, `job_sources`에 기업, 공고, 원문 출처를 저장한다. 역량과 기술은 공고별 태그로 연결한다. |
-| 개인 관리 | `applications`, `application_stages`, `stage_application_links`에 지원 기록, 전형 일정과 관계를 저장한다. |
+| 개인 관리 | `applications`, `application_stages`, `stage_application_links`에 지원 기록, 전형 일정과 관계를 저장한다. 제출 서류는 지원 기록의 JSON 메타데이터에 `submitted_documents`로 파일명과 Drive 링크를 보관한다. |
 | 관리자 인증 | `management_sessions`, `management_login_windows`에 세션과 로그인 시도 정보를 저장한다. |
 | 자동화 실행 | `ingestion_runs`에 배치 처리 이력을 기록한다. 키와 처리 규칙은 [자동화 API 계약](API.md#공고-자동화)을 따른다. |
 

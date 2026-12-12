@@ -1,6 +1,6 @@
 import { getManagementPool } from '../../lib/management-db.js';
 import { hasSession, isJsonRequest, sameOrigin, sessionHeaders } from '../../lib/management-session.js';
-import { managementChange, readManagement } from '../../lib/management-records.js';
+import { managementChange, readManagement, writeManagement } from '../../lib/management-records.js';
 
 export default async function handler(req, res) {
   sessionHeaders(res);
@@ -16,7 +16,7 @@ export default async function handler(req, res) {
     if (!isJsonRequest(req)) return res.status(415).json({ error: 'JSON required' });
     const change = managementChange(req.method, req.body);
     if (!change) return res.status(400).json({ error: 'Invalid record' });
-    const { rows: [record] } = await db.query(change.statement, change.values);
+    const record = await writeManagement(db, req.method, req.body, change);
     return record
       ? res.status(req.method === 'POST' ? 201 : 200).json(record)
       : res.status(404).json({ error: 'Record not found' });

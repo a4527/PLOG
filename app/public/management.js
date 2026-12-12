@@ -208,6 +208,70 @@
         : [recordEditor('application', null, job.id)]));
   }
 
+  function editDocuments(job, applicationId = null) {
+    if (!data) return;
+    const records = applicationId
+      ? data.applications.filter(record => record.id === applicationId)
+      : data.applications.filter(record => record.job_id === job.id);
+    const content = document.createElement('div');
+    const description = document.createElement('p');
+    description.className = 'muted';
+    description.textContent = 'Google Drive에서 공유 범위가 제한된 파일 링크를 붙여 넣으세요.';
+    content.append(description);
+    const save = async (record, changes, button) => {
+      button.disabled = true;
+      try {
+        const saved = await api('records', record ? 'PATCH' : 'POST', {
+          kind:'document', id:record?.id, changes:record ? changes : {...changes, job_id:job.id},
+        });
+        await load();
+        if (editor.open && data) editDocuments(job, applicationId ?? (job.id ? null : saved.id));
+        feedback(changes.remove ? '링크를 삭제했습니다.' : '링크를 저장했습니다.');
+      } catch (error) {
+        if (error.message === '401') signedOut();
+        feedback(error.message === '400' ? '파일명과 Google Drive 링크를 확인해 주세요.' : errorText(error), true);
+      } finally {
+        button.disabled = false;
+      }
+    };
+    for (const record of records.length ? records : [null]) {
+      const group = document.createElement('div');
+      if (records.length > 1) {
+        const heading = document.createElement('h3');
+        heading.textContent = [record.status, record.stage_label].filter(Boolean).join(' · ') || '지원 기록 '+record.id;
+        group.append(heading);
+      }
+      for (const item of record?.submitted_documents ?? []) {
+        const row = document.createElement('div');
+        row.className = 'document-row';
+        const link = jobOptions.documentLink(item);
+        if (!link) continue;
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = '링크 삭제';
+        remove.setAttribute('aria-label', item.name+' 링크 삭제');
+        remove.addEventListener('click', () => save(record, {remove:item.id}, remove));
+        row.append(link, remove);
+        group.append(row);
+      }
+      const form = document.createElement('form');
+      const name = field('documentName','파일명');
+      const url = field('documentUrl','Google Drive 링크','url');
+      name.firstElementChild.required = url.firstElementChild.required = true;
+      url.firstElementChild.maxLength = 2048;
+      const button = document.createElement('button');
+      button.textContent = '링크 저장';
+      form.append(name, url, button);
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        save(record, {document:{name:form.elements.documentName.value, url:form.elements.documentUrl.value}}, button);
+      });
+      group.append(form);
+      content.append(group);
+    }
+    openEditor('제출한 서류', content);
+  }
+
   function renderBoard() {
     const board = el('applications');
     board.replaceChildren();
@@ -230,13 +294,20 @@
         card.append(name);
         if (record.stage_label) card.append(jobOptions.chip(record.stage_label));
         const date = record.applied_at ? kstDay.format(new Date(record.applied_at)) : record.applied_on;
-        if (date || record.attachment_count) {
+        const attachmentCount = (record.attachment_count ?? 0) + (record.submitted_documents?.length ?? 0);
+        if (date || attachmentCount) {
           const metadata = document.createElement('span');
           metadata.className = 'muted';
-          metadata.textContent = [date, record.attachment_count ? '첨부 '+record.attachment_count+'개' : null].filter(Boolean).join(' · ');
+          metadata.textContent = [date, attachmentCount ? '첨부 '+attachmentCount+'개' : null].filter(Boolean).join(' · ');
           card.append(metadata);
         }
-        card.addEventListener('click', () => openEditor(title, recordEditor('application', record)));
+        card.addEventListener('click', () => {
+          const documents = document.createElement('button');
+          documents.type = 'button';
+          documents.textContent = '제출한 서류 관리';
+          documents.addEventListener('click', () => editDocuments({}, record.id));
+          openEditor(title, recordEditor('application', record), documents);
+        });
         lane.append(card);
       }
       const add = document.createElement('button');
@@ -365,6 +436,7 @@
     document.dispatchEvent(new CustomEvent('workspace-view', {detail:view}));
   });
   document.addEventListener('edit-job', event => editJob(event.detail));
+  document.addEventListener('edit-documents', event => editDocuments(event.detail));
   document.addEventListener('edit-application-field', async event => {
     const {job, record, key, value, select} = event.detail;
     const previousValue = key === 'status' ? jobOptions.applicationStatus(record?.status) : record?.[key] ?? '';

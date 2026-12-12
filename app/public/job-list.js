@@ -101,8 +101,28 @@
       recruitment.dataset.tone = jobOptions.tone(recruitment.textContent);
       if (records) {
         const documents = row.insertCell();
+        documents.className = 'submitted-files';
         const count = records.reduce((total, record) => total + (record.attachment_count ?? 0), 0);
-        documents.textContent = count ? '첨부 '+count+'개' : '—';
+        for (const record of records) {
+          for (const item of record.submitted_documents ?? []) {
+            const link = jobOptions.documentLink(item);
+            if (link) {
+              link.className = 'source-url';
+              documents.append(link);
+            }
+          }
+        }
+        if (count) {
+          const imported = document.createElement('span');
+          imported.className = 'job-meta';
+          imported.textContent = '기존 첨부 '+count+'개';
+          documents.append(imported);
+        }
+        const add = document.createElement('button');
+        add.type = 'button';
+        add.textContent = records.some(record => record.submitted_documents?.length) ? '링크 관리' : '+ 링크 추가';
+        add.addEventListener('click', () => document.dispatchEvent(new CustomEvent('edit-documents', {detail:job})));
+        documents.append(add);
       }
     }
     previous.disabled = data.page <= 1;
