@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-labelledby="title desc" xml:lang="ko">
+<title id="title">PLOG 서비스 아키텍처</title>
+<desc id="desc">Notion 임베드와 브라우저로 PLOG에 접근한다. Vercel의 HTML·Chart.js 대시보드와 Node.js API가 채용 관리 서비스를 통해 pg 드라이버로 Neon PostgreSQL에 연결된다. 하단에는 채용 사이트에서 GPT 예약 작업을 거쳐 Vercel 자동화 API로 들어오는 경로가 있다.</desc>
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0l10 5-10 5z" fill="#8492a8"/></marker>
+  <marker id="arrow-planned" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0l10 5-10 5z" fill="#8166ac"/></marker>
+  <g id="notion"><rect x="5" y="3.5" width="22" height="25" rx="3"/><path d="M5 9h22M11 23V13l10 10V13"/></g>
+  <g id="user"><circle cx="16" cy="10" r="5"/><path d="M6 27v-2.5a10 8 0 0 1 20 0V27"/></g>
+  <g id="clock"><circle cx="16" cy="16" r="11"/><path d="M16 9v7l5 3"/></g>
+  <g id="search"><circle cx="13" cy="13" r="7"/><path d="m18 18 8 8M10 13h6m-3-3v6"/></g>
+  <g id="dashboard"><rect x="3.5" y="5" width="25" height="22" rx="3"/><path d="M4 11h24M10 22v-3m6 3v-6m6 6v-8"/></g>
+  <g id="list"><rect x="5" y="5" width="22" height="22" rx="3"/><path d="M10 11h12m-12 5h12m-12 5h8"/></g>
+  <g id="lock"><rect x="6" y="13" width="20" height="14" rx="3"/><path d="M10 13V9a6 6 0 0 1 12 0v4m-6 6v3"/></g>
+  <g id="api"><path d="m11 9-7 7 7 7m10-14 7 7-7 7m-3-16-4 18"/></g>
+  <g id="db"><ellipse cx="16" cy="8" rx="10" ry="4"/><path d="M6 8v16c0 5.3 20 5.3 20 0V8M6 16c0 5.3 20 5.3 20 0"/></g>
+  <g id="chart"><path d="M6 5v22h22M11 22v-6m6 6V9m6 13V12"/></g>
+  <g id="calendar"><rect x="5" y="7" width="22" height="20" rx="3"/><path d="M5 13h22M11 4v6m10-6v6m-9 9 3 3 5-5"/></g>
+  <g id="log"><rect x="7" y="4" width="18" height="24" rx="3"/><path d="M11 10h10m-10 6h10m-10 6h6"/></g>
+
+  <g id="vercel"><path d="M16 4 30 28H2Z" fill="currentColor" stroke="none"/></g>
+  <g id="neon"><path d="M6 26V8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v16L14 11v15M6 26l8 1" stroke-linejoin="round"/></g>
+</defs>
+<style>
+text { font-family: "Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif; fill:#223047; }
+.kicker { font-size:19px; fill:#78859b; font-weight:700; }
+.heading { font-size:49px; font-weight:750; letter-spacing:-1.4px; }
+.section { font-size:17px; fill:#75839a; font-weight:720; letter-spacing:.45px; }
+.title { font-size:28px; font-weight:750; }
+.service { font-size:33px; font-weight:760; }
+.detail { font-size:19px; fill:#64758f; }
+.small { font-size:16px; fill:#64758f; }
+.protocol { font-size:17px; fill:#667a96; }
+.pending { font-size:17px; fill:#755998; font-weight:650; }
+.icon { fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.wire { fill:none; stroke:#8492a8; stroke-width:2.4; stroke-linejoin:round; marker-end:url(#arrow); }
+.dash { stroke:#8166ac; stroke-dasharray:7 6; marker-end:url(#arrow-planned); }
+</style>
+<rect width="1920" height="1080" fill="#f7f8fb"/>
+
+<text x="72" y="68" class="kicker" text-anchor="start">PLOG</text>
+<text x="72" y="135" class="heading" text-anchor="start">서비스 아키텍처</text>
+<text x="72" y="192" class="section" text-anchor="start">CLIENT</text>
+<text x="518" y="192" class="section" text-anchor="start">APPLICATION</text>
+<text x="1536" y="192" class="section" text-anchor="start">MANAGED SERVICES</text>
+<rect x="72" y="222" width="320" height="598" rx="24" fill="#f0f5ff" stroke="#d0def7" stroke-width="1.7"/>
+<text x="232" y="279" class="title" text-anchor="middle">클라이언트</text>
+<rect x="105" y="321" width="254" height="198" rx="24" fill="#ffffff" stroke="#d9e0ec" stroke-width="1.7"/>
+<use href="#notion" class="icon" color="#3a4962" transform="translate(199.0 345) scale(2.0625)"/>
+<text x="232.0" y="449" class="title" text-anchor="middle">Notion</text>
+<text x="232.0" y="482" class="detail" text-anchor="middle">취업 관리 페이지 · iframe</text>
+<rect x="105" y="559" width="254" height="198" rx="24" fill="#ffffff" stroke="#d9e0ec" stroke-width="1.7"/>
+<use href="#user" class="icon" color="#6480ad" transform="translate(199.0 583) scale(2.0625)"/>
+<text x="232.0" y="687" class="title" text-anchor="middle">브라우저</text>
+<text x="232.0" y="720" class="detail" text-anchor="middle">직접 접속 · 지원 관리</text>
+<rect x="518" y="222" width="898" height="598" rx="24" fill="#f4f1fc" stroke="#dcd1ef" stroke-width="1.7"/>
+<use href="#vercel" class="icon" color="#1b2433" transform="translate(552 254) scale(1.34375)"/>
+<text x="610" y="288" class="service" text-anchor="start">Vercel</text>
+<text x="553" y="327" class="detail" text-anchor="start">기존 PLOG 프로젝트</text>
+<rect x="1536" y="222" width="312" height="598" rx="24" fill="#edf8f4" stroke="#bee2d5" stroke-width="1.7"/>
+<use href="#neon" class="icon" color="#29775d" transform="translate(1646 330) scale(2.875)"/>
+<text x="1692" y="474" class="service" text-anchor="middle">Neon</text>
+<text x="1692" y="513" class="title" text-anchor="middle">PostgreSQL</text>
+<path d="M1583 559h218" stroke="#c6e1d7" stroke-width="1.7"/>
+<text x="1692" y="605" class="detail" text-anchor="middle">채용공고 · 출처 · 지원 기록</text>
+<text x="1692" y="641" class="detail" text-anchor="middle">통계 · 일정 SQL Views</text>
+<text x="1692" y="707" class="small" text-anchor="middle">단일 원본 데이터 저장소</text>
+<rect x="554" y="366" width="232" height="198" rx="24" fill="#ffffff" stroke="#d9e0ec" stroke-width="1.7"/>
+<use href="#dashboard" class="icon" color="#4a6daf" transform="translate(637.0 390) scale(2.0625)"/>
+<text x="670.0" y="494" class="title" text-anchor="middle">대시보드</text>
+<text x="670.0" y="527" class="detail" text-anchor="middle">HTML · Chart.js</text>
+<rect x="851" y="366" width="232" height="198" rx="24" fill="#ffffff" stroke="#d9e0ec" stroke-width="1.7"/>
+<use href="#api" class="icon" color="#4e876b" transform="translate(934.0 390) scale(2.0625)"/>
+<text x="967.0" y="494" class="title" text-anchor="middle">Node.js API</text>
+<text x="967.0" y="527" class="detail" text-anchor="middle">조회 · 개인 관리 · 자동화</text>
+<rect x="1148" y="366" width="232" height="198" rx="24" fill="#ffffff" stroke="#d9e0ec" stroke-width="1.7"/>
+<use href="#db" class="icon" color="#5e64a7" transform="translate(1231.0 390) scale(2.0625)"/>
+<text x="1264.0" y="494" class="title" text-anchor="middle">pg 드라이버</text>
+<text x="1264.0" y="527" class="detail" text-anchor="middle">서버 전용 DB 연결</text>
+<path d="M392 465 H554" class="wire"/>
+<text x="465" y="448" class="protocol" text-anchor="middle">HTTPS</text>
+<path d="M786 465 H851" class="wire"/>
+<path d="M1380 465 H1536" class="wire"/>
+<text x="1470" y="448" class="protocol" text-anchor="middle">SQL / TLS</text>
+<rect x="801" y="648" width="579" height="113" rx="24" fill="#ffffff" stroke="#dcd1ef" stroke-width="1.7"/>
+<use href="#list" class="icon" color="#765ca6" transform="translate(829 680) scale(1.625)"/>
+<text x="907" y="693" class="title" text-anchor="start">채용 관리 서비스</text>
+<text x="907" y="729" class="detail" text-anchor="start">공고 검증·중복 검사 · 사용자 인증 · 지원·전형 관리</text>
+<path d="M967 564 V648" class="wire"/>
+<path d="M1264 648 V564" class="wire"/>
+<rect x="72" y="883" width="1776" height="126" rx="24" fill="#ffffff" stroke="#d9e0ec" stroke-width="1.7"/>
+<text x="104" y="932" class="section" text-anchor="start">채용공고 수집</text>
+<use href="#search" class="icon" color="#5c7497" transform="translate(306 917) scale(1.5)"/>
+<text x="372" y="934" class="title" text-anchor="start">채용공고 원문</text>
+<text x="372" y="967" class="detail" text-anchor="start">기업 공식 · 채용 플랫폼</text>
+<path d="M641 946 H733" class="wire"/>
+<use href="#clock" class="icon" color="#765ca6" transform="translate(770 917) scale(1.5)"/>
+<text x="834" y="934" class="title" text-anchor="start">GPT 예약 작업</text>
+<text x="834" y="967" class="detail" text-anchor="start">공고 검색 · 원문 검증 · 정보 추출</text>
+<path d="M1142 946 H1239" class="wire dash"/>
+<use href="#lock" class="icon" color="#765ca6" transform="translate(1270 918) scale(1.5)"/>
+<text x="1334" y="934" class="title" text-anchor="start">Vercel 자동화 API</text>
+<text x="1334" y="967" class="detail" text-anchor="start">HTTPS · Bearer 인증 · JSON</text>
+<path d="M1300 883 V820" class="wire dash"/>
+<path d="M73 1047 H110" class="wire dash"/>
+<text x="123" y="1053" class="small" text-anchor="start">GPT 예약 작업의 인증 호출 검증 필요</text>
+<text x="1848" y="1053" class="small" text-anchor="end">목표 구성</text>
+</svg>

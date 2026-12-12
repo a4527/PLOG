@@ -1,0 +1,126 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PLOG 채용 대시보드</title><script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script><style>
+:root{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#26364a;background:#f7f9fc}*{box-sizing:border-box}body{margin:0}.app{max-width:1120px;margin:auto;padding:24px 16px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}h1{font-size:23px;margin:0}h2{font-size:16px;margin:0 0 10px}p{margin:0}.muted{color:#66778a;font-size:12px;line-height:1.6}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}.card{background:#fff;border:1px solid #e0e7ef;border-radius:12px;padding:20px;min-width:0}.number{font-size:35px;font-weight:700;margin:10px 0 4px}.plot{height:290px;position:relative}.plot canvas{max-width:100%}.stat{display:flex;flex-direction:column;justify-content:space-between;min-height:145px}.note{font-size:12px;color:#705b35;background:#fff8ea;border:1px solid #efdcb7;border-radius:8px;padding:10px;margin:13px 0}.error{font-size:12px;color:#a12b2b;background:#fff1f0;border-radius:8px;padding:10px;margin:12px 0}button{font:inherit;background:#fff;border:1px solid #ced8e4;padding:8px 12px;border-radius:8px;cursor:pointer}.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 0}.controls select{border:1px solid #ced8e4;border-radius:8px;padding:7px;background:#fff}.full{grid-column:1/-1}.tiny{font-size:11px;color:#738395;margin-top:10px}#updated{margin-top:10px}@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}.full{grid-column:auto}.app{padding:16px 10px}}
+.skill-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:14px;margin-top:10px}.skill-panel{border:1px solid #e0e7ef;border-radius:10px;padding:14px;min-width:0}.skill-panel h3{font-size:13px;margin:0 0 10px}.skill-header{display:flex;justify-content:space-between;align-items:start;gap:8px;flex-wrap:wrap}.skill-donut{height:260px}.skill-details{height:330px}.skill-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:5px}.skill-legend button{border:0;background:transparent;text-align:left;padding:6px 5px;font-size:11px;color:#536276;display:flex;gap:6px;align-items:center;min-width:0}.skill-legend button[aria-pressed="true"]{background:#edf3fa;color:#233d59;font-weight:650}.skill-legend .dot{width:9px;height:9px;border-radius:3px;flex:none}.skill-legend .name{flex:1;min-width:0}.skill-legend button:focus-visible{outline:2px solid #769bc4}@media(max-width:700px){.skill-layout{grid-template-columns:1fr}.skill-legend{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.controls input{min-width:170px;max-width:100%;border:1px solid #ced8e4;border-radius:8px;padding:8px;background:#fff;font:inherit}
+.analysis-scope{margin:14px 0}.jobs-table{overflow-x:auto;margin-top:12px}.jobs-table table{width:100%;min-width:650px;border-collapse:collapse;font-size:13px;text-align:left}
+.jobs-table th,.jobs-table td{padding:9px 8px;border-bottom:1px solid #e0e7ef;vertical-align:top}.jobs-table th{color:#526479;background:#f7f9fc;white-space:nowrap}
+.jobs-table td:nth-child(n+3){white-space:nowrap}.job-title{display:block;font-weight:600}.job-role,.job-meta{display:block;color:#66778a;font-size:12px;margin-top:2px}
+.jobs-table a{color:#355a91}.jobs-pager{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+button:disabled{cursor:default;opacity:.55}
+</style></head><body><main class="app"><header><div><h1>PLOG</h1><p class="muted">매일의 준비가 다음의 기회가 되도록.</p></div><div class="controls"><a href="/manage" target="_blank" rel="noopener">지원·일정 관리</a><button id="refresh">새로고침</button></div></header><div class="note" id="notice">채용시장 분석은 원문을 검증한 공고를 기준으로 집계합니다. 공고별 태그 확보 건수를 함께 표시합니다.</div><div id="error" class="error" hidden></div>
+<div class="controls analysis-scope">
+  <label for="analysisScope" class="muted">분석 범위</label>
+  <select id="analysisScope"><option value="all">누적 검증 공고</option><option value="active">현재 지원 가능 공고</option></select>
+  <span id="analysisCount" class="muted" aria-live="polite"></span>
+</div>
+<div class="grid">
+<section class="card stat"><div><h2>① 오늘 지원 가능 공고</h2><div class="number" id="active">—</div></div><p class="muted">원문 확인 · 모집 중 · 한국시간 기준 마감 전</p><p class="tiny" id="unknown"></p></section>
+<section class="card stat"><div><h2>② 지금까지 수집된 전체 공고</h2><div class="number" id="all">—</div></div><p class="muted" id="verification">누적 기준 · 마감 공고 포함</p></section>
+<section class="card"><h2>③ 신입·경력 연차 분포</h2><div class="plot"><canvas id="exp"></canvas></div><p class="tiny">신입 지원 가능 · 경력 전용 · 미확인으로 구분</p></section>
+<section class="card"><h2>④ 채용시장 항목별 빈도</h2><div class="controls"><label for="frequencyMode" class="muted">분류</label><select id="frequencyMode"><option value="roles">직무별</option><option value="duties">담당 업무별</option><option value="competencies">요구 역량별</option><option value="technologies">기술 스택별</option><option value="platforms">채용 플랫폼별</option></select></div><div class="plot"><canvas id="frequency"></canvas></div><p class="tiny" id="frequencyNote">유사 직무명을 상위 분야로 통합 · 공고별 직무 1회 집계</p></section>
+<section class="card full"><h2>⑤ 기업이 요구하는 기술 역량</h2><div class="skill-layout"><div class="skill-panel"><h3>기술 분야별 공고 빈도</h3><div class="plot skill-donut"><canvas id="skillGroups"></canvas></div><div id="skillLegend" class="skill-legend"></div><p class="tiny">한 공고가 여러 분야에 포함될 수 있으며, 같은 분야 안에서는 1건으로 집계</p></div><div class="skill-panel"><div class="skill-header"><h3 id="skillGroupTitle">분야별 세부 기술</h3><div class="controls"><label for="skillFilter" class="muted">표시</label><select id="skillFilter"><option value="all">필수 + 우대 + 기타</option><option value="required">필수만</option><option value="preferred">우대만</option><option value="mentioned">기타만</option></select></div></div><div class="plot skill-details"><canvas id="skills"></canvas></div><p class="tiny" id="skillDetailNote"></p></div></div><p class="tiny" id="skillCoverage">원문 검증 공고 기준 · 같은 기술은 공고당 필수 &gt; 우대 &gt; 기타 순으로 중복 제거</p></section>
+<section class="card full"><h2>⑥ 기업이 원하는 인재상</h2><div class="plot"><canvas id="traits"></canvas></div><p class="tiny" id="traitCoverage">협업 · 주도성 · 문제 해결 · 커뮤니케이션 등 공고 원문에서 확인한 인재상 키워드</p></section>
+</div>
+<section class="card" aria-labelledby="jobsHeading">
+  <h2 id="jobsHeading">채용공고</h2>
+  <form id="jobFilters" class="controls">
+    <label for="jobSearch" class="muted">검색</label>
+    <input id="jobSearch" name="q" type="search" maxlength="120" placeholder="기업명, 공고명, 직무">
+    <label for="jobStatus" class="muted">모집 상태</label>
+    <select id="jobStatus" name="status">
+      <option value="all">전체</option><option value="active">지원 가능</option><option value="open">모집 중</option>
+      <option value="closed">마감</option><option value="unknown">미확인</option>
+    </select>
+    <label for="jobVerification" class="muted">원문</label>
+    <select id="jobVerification" name="verification">
+      <option value="all">전체</option><option value="verified">검증 완료</option><option value="unknown">미확인</option>
+    </select>
+    <label for="jobEligibility" class="muted">신입 지원</label>
+    <select id="jobEligibility" name="eligible">
+      <option value="all">전체</option><option value="yes">가능</option><option value="no">경력 전용</option><option value="unknown">미확인</option>
+    </select>
+    <label for="jobSort" class="muted">정렬</label>
+    <select id="jobSort" name="sort">
+      <option value="latest">최근 등록순</option><option value="deadline">마감일 빠른순</option><option value="company">기업명순</option>
+    </select>
+    <button type="submit">조회</button>
+  </form>
+  <p id="jobError" class="error" role="alert" hidden></p>
+  <div class="jobs-table" tabindex="0" aria-label="채용공고 목록">
+    <table>
+      <thead><tr><th scope="col">기업</th><th scope="col">공고·직무</th><th scope="col">경력 조건</th><th scope="col">모집 상태</th><th scope="col">마감일 (KST)</th><th scope="col">출처</th></tr></thead>
+      <tbody id="jobRows"></tbody>
+    </table>
+  </div>
+  <div class="jobs-pager">
+    <button id="previousJobs" type="button" disabled>이전</button>
+    <button id="nextJobs" type="button" disabled>다음</button>
+    <span id="jobCount" class="muted" role="status"></span>
+  </div>
+</section>
+<p class="muted" id="updated"></p></main><script>
+const el=id=>document.getElementById(id);let model,charts={},selectedSkillGroup=null,analysisRequest;
+const skillPalette=['#769bc4','#89b6a2','#dcb574','#a99ac4','#ce9ca0','#b3cadf','#a3c8b4','#c4b39b','#9caac3','#bdc5cf'];
+function chart(id,type,labels,sets,opts={}){charts[id]?.destroy();charts[id]=new Chart(el(id),{type,data:{labels,datasets:sets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:sets.length>1,position:'bottom'}},...opts}})}
+const colors=['#769bc4','#89b6a2','#dcb574','#a99ac4','#ce9ca0','#b3cadf','#a3c8b4'];
+const bar=(id,rows)=>chart(id,'bar',rows.map(x=>x.name),[{label:'공고 수',data:rows.map(x=>x.count),backgroundColor:colors[0],borderRadius:4}],{indexAxis:'y',scales:{x:{beginAtZero:true,ticks:{precision:0}}}});
+function renderSkillsDetails(d){
+  const groups=d.skillGroups||[],active=groups.find(g=>g.name===selectedSkillGroup);
+  [...el('skillLegend').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(groups[i].name===selectedSkillGroup)));
+  el('skillGroupTitle').textContent=active?active.name+' · 세부 기술':'집계된 기술 없음';
+  const filter=el('skillFilter').value;
+  const items=(active?.skills||[]).filter(s=>filter==='all'?(s.required+s.preferred+s.mentioned)>0:s[filter]>0).slice(0,12);
+  const sets=filter==='all'?[['필수','required',colors[0]],['우대','preferred',colors[1]],['기타 언급','mentioned',colors[2]]]:filter==='required'?[['필수','required',colors[0]]]:filter==='preferred'?[['우대','preferred',colors[1]]]:[['기타 언급','mentioned',colors[2]]];
+  chart('skills','bar',items.map(x=>x.name),sets.map(([label,key,color])=>({label,data:items.map(x=>x[key]),backgroundColor:color,borderRadius:3})),{indexAxis:'y',scales:{x:{stacked:true,beginAtZero:true,ticks:{precision:0}},y:{stacked:true}},plugins:{legend:{display:true,position:'bottom'}}});
+  el('skillDetailNote').textContent=active?active.count+'개 검증 공고가 이 분야의 기술을 하나 이상 언급 · 세부 기술은 각각 집계':'원문 확인된 기술 정보가 없습니다.';
+}
+
+function renderFrequency(d) {
+  const mode=el('frequencyMode').value;
+  const notes={
+    roles:'공고당 직무 카테고리 1개',
+    duties:'담당 업무 태그를 확보한 공고 '+d.coverage.duties+'건 · 동일 카테고리는 공고당 1회',
+    competencies:'요구 역량 태그를 확보한 공고 '+d.coverage.competencies+'건 · 동일 역량은 공고당 1회',
+    technologies:'기술 스택 태그를 확보한 공고 '+d.coverage.technologies+'건 · 동일 기술은 공고당 1회',
+    platforms:'동일 플랫폼은 공고당 1회 · 여러 플랫폼에 게재된 공고는 중복 포함',
+  };
+  bar('frequency',d[mode].slice(0,15));
+  el('frequencyNote').textContent='선택 범위의 검증 공고 '+d.coverage.verified+'건 · '+notes[mode]+(d[mode].length>15?' · 상위 15개 표시':'');
+}
+
+function render(){if(!model)return;const d=model;el('active').textContent=d.totals.active;el('all').textContent=d.totals.all;el('verification').textContent='원문 확인 '+d.totals.verified+'건 · 미확인 '+d.totals.unverified+'건';el('unknown').textContent=d.totals.activeUnknown?'마감일 미확인 모집 중 '+d.totals.activeUnknown+'건은 제외':'';chart('exp','doughnut',d.experience.map(x=>x.name),[{label:'공고 수',data:d.experience.map(x=>x.count),backgroundColor:colors}],{plugins:{legend:{display:true,position:'bottom'}}});renderFrequency(d);
+el('analysisCount').textContent='검증 공고 '+d.coverage.verified+'건 기준';
+const groups=d.skillGroups||[];
+if(!groups.some(g=>g.name===selectedSkillGroup))selectedSkillGroup=groups[0]?.name||null;
+if(groups.length){
+  chart('skillGroups','doughnut',groups.map(g=>g.name),[{label:'분야별 고유 공고 수',data:groups.map(g=>g.count),backgroundColor:groups.map((g,i)=>skillPalette[i%skillPalette.length]),borderColor:'#fff',borderWidth:2,hoverOffset:5}],{cutout:'62%',onClick:(event,elements)=>{if(elements.length){selectedSkillGroup=groups[elements[0].index].name;renderSkillsDetails(d)}},plugins:{legend:{display:false},tooltip:{callbacks:{label:context=>context.label+': '+context.raw+'건 (분야 간 중복 가능)'}}}});
+}else{charts.skillGroups?.destroy();charts.skillGroups=null;}
+el('skillLegend').replaceChildren();
+groups.forEach((g,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',String(g.name===selectedSkillGroup));const dot=document.createElement('span');dot.className='dot';dot.style.backgroundColor=skillPalette[i%skillPalette.length];const name=document.createElement('span');name.className='name';name.textContent=g.name;const count=document.createElement('span');count.textContent=g.count+'건';b.append(dot,name,count);b.onclick=()=>{selectedSkillGroup=g.name;renderSkillsDetails(d)};el('skillLegend').appendChild(b)});
+renderSkillsDetails(d);
+bar('traits',d.traits.slice(0,15));el('skillCoverage').textContent='기술 역량이 확인된 원문 검증 공고: '+d.coverage.skills+'/'+d.coverage.verified+'건 · 역량 태그와 기술 스택을 통합 · 동일 공고 내 필수 > 우대 > 기타 우선';el('traitCoverage').textContent='인재상 키워드가 확인된 원문 검증 공고: '+d.coverage.traits+'/'+d.coverage.verified+'건';el('updated').textContent='기준일 '+d.asOf+' (한국시간) · 마지막 조회 '+new Date().toLocaleString('ko-KR');}
+async function load() {
+  analysisRequest?.abort();
+  const request = new AbortController();
+  analysisRequest = request;
+  el('error').hidden = true;
+  try {
+    const query = new URLSearchParams({scope:el('analysisScope').value});
+    const response = await fetch('/api/dashboard?'+query,{cache:'no-store',signal:request.signal});
+    if(!response.ok) throw new Error('채용시장 분석을 불러오지 못했습니다.');
+    const data = await response.json();
+    if (request.signal.aborted) return;
+    model = data;
+    render();
+  } catch(error) {
+    if (request.signal.aborted) return;
+    el('error').textContent = error.message;
+    el('error').hidden = false;
+  }
+}
+el('refresh').addEventListener('click',load);
+el('analysisScope').onchange = load;
+el('skillFilter').onchange = () => { if(model) renderSkillsDetails(model); };
+el('frequencyMode').onchange = () => { if(model) renderFrequency(model); };
+window.addEventListener('load',load);
+</script><script src="/job-list.js" defer></script></body></html>

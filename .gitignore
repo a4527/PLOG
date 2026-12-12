@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.vercel/
+
+.plog-private/
+
+# Local clone of the prior dashboard repository.
+/Cloud-career-dashboard/

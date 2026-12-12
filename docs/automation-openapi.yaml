@@ -1,0 +1,213 @@
+openapi: 3.1.0
+info:
+  title: PLOG Automation API
+  version: '1.0'
+servers:
+  - url: https://your-plog-deployment.example.invalid
+security:
+  - automationBearer: []
+paths:
+  /api/automation/jobs:
+    get:
+      operationId: listJobsForVerification
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [open, closed, unknown] }
+        - name: verifiedBefore
+          in: query
+          schema: { type: string, format: date-time }
+        - name: after
+          in: query
+          schema: { type: string, pattern: '^[1-9][0-9]{0,18}$' }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 99, default: 30 }
+      responses:
+        '200':
+          description: Verification candidates. Use nextCursor for the next page.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [jobs, nextCursor]
+                properties:
+                  jobs:
+                    type: array
+                    items: { $ref: '#/components/schemas/QueuedJob' }
+                  nextCursor: { type: [string, 'null'] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/automation/jobs/upsert:
+    post:
+      operationId: upsertVerifiedJobs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Batch' }
+      responses:
+        '200': { $ref: '#/components/responses/RunResult' }
+        '400': { description: Invalid batch envelope }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { description: This run ID is bound to a different request }
+        '422': { $ref: '#/components/responses/RunResult' }
+  /api/automation/jobs/close-expired:
+    post:
+      operationId: closeExpiredJobs
+      responses:
+        '200':
+          description: Expired job count in Asia/Seoul
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, closed]
+                properties:
+                  success: { const: true }
+                  closed: { type: integer, minimum: 0 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/automation/runs/{runId}:
+    get:
+      operationId: findAutomationRun
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/RunId' }
+      responses:
+        '200': { $ref: '#/components/responses/RunResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Run ID not found }
+components:
+  securitySchemes:
+    automationBearer:
+      type: http
+      scheme: bearer
+  responses:
+    Unauthorized:
+      description: Missing or invalid automation authorization
+    RunResult:
+      description: Recorded run result, including individual item failures
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/RunResult' }
+  schemas:
+    RunId:
+      type: string
+      pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$'
+    OptionalText:
+      type: [string, 'null']
+      minLength: 1
+      maxLength: 240
+    OptionalTags:
+      type: [array, 'null']
+      maxItems: 40
+      items: { type: string, minLength: 1, maxLength: 240 }
+    Source:
+      type: object
+      additionalProperties: false
+      required: [platform, url]
+      properties:
+        platform: { type: string, minLength: 1, maxLength: 240 }
+        externalId: { $ref: '#/components/schemas/OptionalText' }
+        url: { type: string, format: uri, pattern: '^https?://', maxLength: 2048 }
+        verifiedAt: { type: [string, 'null'], format: date-time }
+    JobChange:
+      type: object
+      additionalProperties: false
+      description: New jobs require companyName, title and sources. Patches identify a job by jobId or source. Null or omitted fields retain the stored value.
+      properties:
+        jobId: { type: string, pattern: '^[1-9][0-9]{0,18}$' }
+        companyName: { $ref: '#/components/schemas/OptionalText' }
+        title: { $ref: '#/components/schemas/OptionalText' }
+        roleName: { $ref: '#/components/schemas/OptionalText' }
+        roleCategory: { $ref: '#/components/schemas/OptionalText' }
+        recruitmentRound: { $ref: '#/components/schemas/OptionalText' }
+        location: { $ref: '#/components/schemas/OptionalText' }
+        employmentType: { $ref: '#/components/schemas/OptionalText' }
+        experienceCondition: { $ref: '#/components/schemas/OptionalText' }
+        experienceType: { enum: [entry, mixed, experienced, unrestricted, null] }
+        entryEligible: { type: [boolean, 'null'] }
+        startsOn: { type: [string, 'null'], format: date }
+        deadline:
+          oneOf:
+            - { type: string, format: date }
+            - { type: string, format: date-time }
+            - { type: 'null' }
+        recruitmentStatus: { enum: [open, closed, unknown, null] }
+        verificationStatus: { enum: [verified, unknown, null] }
+        sources:
+          type: [array, 'null']
+          maxItems: 10
+          items: { $ref: '#/components/schemas/Source' }
+        responsibilities: { $ref: '#/components/schemas/OptionalTags' }
+        technologies: { $ref: '#/components/schemas/OptionalTags' }
+        talentKeywords: { $ref: '#/components/schemas/OptionalTags' }
+        competencies:
+          type: [object, 'null']
+          additionalProperties: false
+          properties:
+            required: { $ref: '#/components/schemas/OptionalTags' }
+            preferred: { $ref: '#/components/schemas/OptionalTags' }
+            mentioned: { $ref: '#/components/schemas/OptionalTags' }
+    Batch:
+      type: object
+      additionalProperties: false
+      required: [schemaVersion, runId, jobs]
+      properties:
+        schemaVersion: { const: '1.0' }
+        runId: { $ref: '#/components/schemas/RunId' }
+        jobs:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { $ref: '#/components/schemas/JobChange' }
+    QueuedJob:
+      type: object
+      required: [jobId,companyName,title,roleName,recruitmentStatus,verificationStatus,sources]
+      properties:
+        jobId: { type: string }
+        companyName: { type: string }
+        title: { type: string }
+        roleName: { type: string }
+        recruitmentRound: { type: [string, 'null'] }
+        recruitmentStatus: { enum: [open, closed, unknown] }
+        verificationStatus: { enum: [verified, unknown] }
+        lastVerifiedAt: { type: [string, 'null'], format: date-time }
+        lastVerifiedOn: { type: [string, 'null'], format: date }
+        deadlineDate: { type: [string, 'null'], format: date }
+        deadlineAt: { type: [string, 'null'], format: date-time }
+        sources:
+          type: array
+          items:
+            type: object
+            properties:
+              platform: { type: [string, 'null'] }
+              externalId: { type: [string, 'null'] }
+              url: { type: string, format: uri }
+              verifiedAt: { type: [string, 'null'], format: date-time }
+    RunResult:
+      type: object
+      required: [success,status,runId,summary,errors]
+      properties:
+        success: { type: boolean }
+        status: { enum: [succeeded, partial, failed] }
+        runId: { $ref: '#/components/schemas/RunId' }
+        summary:
+          type: object
+          required: [received,inserted,updated,unchanged,rejected]
+          properties:
+            received: { type: integer, minimum: 1 }
+            inserted: { type: integer, minimum: 0 }
+            updated: { type: integer, minimum: 0 }
+            unchanged: { type: integer, minimum: 0 }
+            rejected: { type: integer, minimum: 0 }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [index,code,message]
+            properties:
+              index: { type: integer, minimum: 0 }
+              code: { type: string }
+              message: { type: string }
