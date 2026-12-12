@@ -4,21 +4,45 @@
   const fromJob = jobId && /^[1-9]\d{0,18}$/.test(jobId);
   const kstDay = new Intl.DateTimeFormat('en-CA', { timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit' });
   const kstTime = new Intl.DateTimeFormat('en-GB', { timeZone:'Asia/Seoul', hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
+  const boardStatuses = ['미지원', '준비 중', '지원 완료', '면접', '합격', '불합격'];
+  const publicViews = ['all', 'open', 'closed'];
+  const editor = el('editor');
+  const monthFormat = new Intl.DateTimeFormat('ko-KR', {timeZone:'UTC', year:'numeric', month:'long'});
+  let month = kstDay.format(new Date()).slice(0, 7);
+  let view = 'all';
   let data;
+  let sessionRevision = 0;
 
   function feedback(text, error = false) {
-    el('message').textContent = text;
-    el('message').classList.toggle('error',error);
+    const message = editor.open ? el('editorMessage') : el('message');
+    message.textContent = text;
+    message.classList.toggle('error',error);
   }
 
-  function signedIn(active) {
-    el('manager').hidden = !active;
-    el('logout').hidden = !active;
-    el('signIn').hidden = active;
-    if (!active) {
-      data = undefined;
-      for (const id of ['newApplication','applications','newStage','stages','calendar']) el(id).replaceChildren();
-    }
+  function showView() {
+    const publicView = publicViews.includes(view);
+    el('jobList').hidden = !publicView;
+    el('manager').hidden = publicView || !data;
+    el('privateHint').hidden = publicView || !!data;
+    el('boardView').hidden = view !== 'board';
+    el('scheduleView').hidden = !['calendar', 'timeline'].includes(view);
+    if (!data && !publicView) el('signIn').hidden = false;
+    document.querySelectorAll('[data-view]').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.view === view));
+    });
+    if (data && !el('scheduleView').hidden) renderCalendar();
+  }
+
+  function signedOut() {
+    sessionRevision++;
+    data = undefined;
+    if (editor.open) editor.close();
+    el('editorBody').replaceChildren();
+    for (const id of ['applications','stages','calendar']) el(id).replaceChildren();
+    el('logout').hidden = true;
+    el('showLogin').hidden = false;
+    document.dispatchEvent(new CustomEvent('applications-changed'));
+    showView();
   }
 
   async function api(path, method = 'GET', body) {
@@ -79,7 +103,16 @@
       form.append(label);
     }
     if (application) {
-      form.append(field('status','지원 상태','text',current?.status),
+      const statusLabel = field('status','지원 상태','text',current?.status);
+      const status = document.createElement('select');
+      status.name = 'status';
+      status.setAttribute('aria-label', '지원 상태');
+      const options = current?.status && !boardStatuses.includes(current.status)
+        ? [...boardStatuses, current.status] : boardStatuses;
+      status.append(new Option('미지정', ''), ...options.map(value => new Option(value, value)));
+      status.value = current?.status ?? '';
+      statusLabel.firstElementChild.replaceWith(status);
+      form.append(statusLabel,
         field('stage_label','진행 단계','text',current?.stage_label),
         field('interested','관심 공고','checkbox',current?.interested));
     } else {
@@ -128,10 +161,11 @@
       button.disabled = true;
       try {
         await api('records',current ? 'PATCH' : 'POST',{kind,id:current?.id,changes});
-        feedback('저장했습니다.');
         await load();
+        if (editor.open) editor.close();
+        feedback('저장했습니다.');
       } catch(error) {
-        if (error.message === '401') signedIn(false);
+        if (error.message === '401') signedOut();
         feedback(errorText(error),true);
       } finally {
         button.disabled = false;
@@ -155,58 +189,174 @@
     }
   }
 
-  function renderCalendar() {
-    const list = el('calendar');
-    list.replaceChildren();
+  function openEditor(title, ...forms) {
+    el('editorTitle').textContent = title;
+    el('editorMessage').textContent = '';
+    el('editorBody').replaceChildren(...forms);
+    if (!editor.open) editor.showModal();
+  }
+
+  function editJob(job) {
     if (!data) return;
-    const today = kstDay.format(new Date());
-    const recent = el('calendarScope').value==='upcoming';
-    const kinds = {deadline:'공고 마감',applied:'지원',stage:'전형·일정'};
-    for (const entry of data.calendar) {
-      if (recent && entry.event_date < today) continue;
-      const item = document.createElement('li');
-      const time = entry.event_at ? ' '+kstTime.format(new Date(entry.event_at)) : '';
-      item.textContent = entry.event_date+time+' · '+kinds[entry.kind]+' · '+entry.name;
-      if (entry.kind==='stage') {
-        const open = document.createElement('a');
-        open.href = '#stage-'+entry.event_id;
-        open.textContent = ' 편집';
-        open.addEventListener('click',()=>{ el('stage-'+entry.event_id).open = true; });
-        item.append(open);
+    const records = data.applications.filter(record => record.job_id === job.id);
+    openEditor([job.company, job.title].filter(Boolean).join(' · ') || '지원 기록',
+      ...(records.length ? records.map(record => recordEditor('application', record))
+        : [recordEditor('application', null, job.id)]));
+  }
+
+  function renderBoard() {
+    const board = el('applications');
+    board.replaceChildren();
+    const statuses = new Set([...boardStatuses, ...data.applications.map(record => record.status || '미지정')]);
+    for (const status of statuses) {
+      const lane = document.createElement('div');
+      lane.className = 'lane';
+      const heading = document.createElement('h3');
+      heading.textContent = status;
+      lane.append(heading);
+      for (const record of data.applications) {
+        if ((record.status || '미지정') !== status) continue;
+        const card = document.createElement('button');
+        const title = [record.company, record.title].filter(Boolean).join(' · ') || '지원 기록 '+record.id;
+        card.textContent = [title, record.stage_label].filter(Boolean).join(' · ');
+        card.addEventListener('click', () => openEditor(title, recordEditor('application', record)));
+        lane.append(card);
       }
-      list.append(item);
+      board.append(lane);
     }
-    if (!list.children.length) {
-      const empty = document.createElement('li');
-      empty.textContent='표시할 일정이 없습니다.';
-      list.append(empty);
+  }
+
+  function calendarEntry(entry) {
+    const record = entry.kind === 'stage'
+      ? data.stages.find(item => item.id === entry.event_id)
+      : entry.kind === 'applied' ? data.applications.find(item => item.id === entry.event_id) : null;
+    const event = document.createElement(record ? 'button' : 'span');
+    event.className = 'event';
+    event.dataset.kind = entry.kind;
+    const kind = {deadline:'공고 마감', applied:'지원', stage:'전형·일정'}[entry.kind];
+    const time = entry.event_at ? kstTime.format(new Date(entry.event_at)) : '';
+    const title = entry.kind === 'applied'
+      ? [record?.company, record?.title].filter(Boolean).join(' · ')
+      : entry.name;
+    event.textContent = [kind, time, title].filter(Boolean).join(' · ');
+    if (record) {
+      event.type = 'button';
+      event.addEventListener('click', () => openEditor(entry.name, recordEditor(entry.kind === 'stage' ? 'stage' : 'application', record)));
     }
+    return event;
+  }
+
+  function renderCalendar() {
+    const container = el('calendar');
+    container.replaceChildren();
+    const first = new Date(month+'-01T00:00:00Z');
+    const today = kstDay.format(new Date());
+    el('monthLabel').textContent = monthFormat.format(first);
+    el('scheduleTitle').textContent = view === 'timeline' ? '채용 타임라인' : '채용 일정';
+    const byDay = new Map();
+    for (const entry of data.calendar) {
+      if (!entry.event_date?.startsWith(month)) continue;
+      if (!byDay.has(entry.event_date)) byDay.set(entry.event_date, []);
+      byDay.get(entry.event_date).push(entry);
+    }
+    for (const entries of byDay.values()) {
+      entries.sort((left, right) => (left.event_at ? Date.parse(left.event_at) : 0) -
+        (right.event_at ? Date.parse(right.event_at) : 0));
+    }
+    if (view === 'timeline') {
+      if (!byDay.size) {
+        container.textContent = '이 달에 표시할 일정이 없습니다.';
+        return;
+      }
+      const list = document.createElement('ol');
+      list.className = 'timeline';
+      for (const [date, entries] of byDay) {
+        const item = document.createElement('li');
+        item.append(date, ...entries.map(calendarEntry));
+        list.append(item);
+      }
+      container.append(list);
+      return;
+    }
+    const grid = document.createElement('div');
+    grid.className = 'month-grid';
+    for (const label of ['일', '월', '화', '수', '목', '금', '토']) {
+      const weekday = document.createElement('div');
+      weekday.className = 'weekday';
+      weekday.textContent = label;
+      grid.append(weekday);
+    }
+    const blankDays = first.getUTCDay();
+    const last = new Date(first);
+    last.setUTCMonth(last.getUTCMonth() + 1, 0);
+    const cells = Math.ceil((blankDays + last.getUTCDate()) / 7) * 7;
+    for (let index = 0; index < cells; index++) {
+      const day = index - blankDays + 1;
+      const cell = document.createElement('div');
+      cell.className = 'day';
+      if (day >= 1 && day <= last.getUTCDate()) {
+        const date = month+'-'+String(day).padStart(2, '0');
+        cell.classList.toggle('today', date === today);
+        const label = document.createElement('time');
+        label.dateTime = date;
+        label.textContent = day;
+        cell.append(label, ...(byDay.get(date) ?? []).map(calendarEntry));
+      }
+      grid.append(cell);
+    }
+    container.append(grid);
   }
 
   let pendingJob = fromJob ? jobId : null;
   async function load() {
-    data = await api('records');
-    signedIn(true);
-    const alreadyLinked = pendingJob && data.applications.some(record=>record.job_id===pendingJob);
-    el('newApplication').replaceChildren(recordEditor('application',null,alreadyLinked ? null : pendingJob));
-    editorList('applications','application',data.applications);
+    const revision = sessionRevision;
+    const records = await api('records');
+    if (revision !== sessionRevision) return;
+    data = records;
+    el('signIn').hidden = true;
+    el('showLogin').hidden = true;
+    el('logout').hidden = false;
+    document.dispatchEvent(new CustomEvent('applications-changed', {detail:data.applications}));
+    renderBoard();
+    editorList('stages', 'stage', data.stages);
+    showView();
     if (pendingJob) {
-      const record = data.applications.find(item=>item.job_id===pendingJob);
-      if (record) {
-        el('application-'+record.id).open = true;
-        pendingJob = null;
-      } else {
-        const linked = document.createElement('p');
-        linked.textContent='선택한 채용공고에 지원 기록을 추가합니다.';
-        el('newApplication').prepend(linked);
-      }
+      const job = data.applications.find(record => record.job_id === pendingJob);
+      editJob({id:pendingJob, company:job?.company, title:job?.title});
+      pendingJob = null;
     }
-    el('newStage').replaceChildren(recordEditor('stage'));
-    editorList('stages','stage',data.stages);
+  }
+
+  function moveMonth(offset) {
+    const date = new Date(month+'-01T00:00:00Z');
+    date.setUTCMonth(date.getUTCMonth() + offset);
+    month = date.toISOString().slice(0, 7);
     renderCalendar();
   }
 
-  el('calendarScope').addEventListener('change',renderCalendar);
+  document.querySelector('.views').addEventListener('click', event => {
+    const button = event.target.closest('[data-view]');
+    if (!button) return;
+    view = button.dataset.view;
+    showView();
+    document.dispatchEvent(new CustomEvent('workspace-view', {detail:view}));
+  });
+  document.addEventListener('edit-job', event => editJob(event.detail));
+  el('editor').addEventListener('close', () => {
+    if (!editor.open) el('editorBody').replaceChildren();
+  });
+  el('showLogin').addEventListener('click', () => {
+    el('signIn').hidden = false;
+    el('login').elements.password.focus();
+  });
+  el('addApplication').addEventListener('click', () => openEditor('지원 기록 추가', recordEditor('application')));
+  el('addStage').addEventListener('click', () => openEditor('전형·일정 추가', recordEditor('stage')));
+  el('previousMonth').addEventListener('click', () => moveMonth(-1));
+  el('nextMonth').addEventListener('click', () => moveMonth(1));
+  el('currentMonth').addEventListener('click', () => {
+    month = kstDay.format(new Date()).slice(0, 7);
+    renderCalendar();
+  });
   el('login').addEventListener('submit',async event=>{
     event.preventDefault();
     const form = event.currentTarget;
@@ -226,12 +376,16 @@
   el('logout').addEventListener('click',async ()=>{
     try {
       await api('session','DELETE');
-      signedIn(false);
+      signedOut();
       feedback('로그아웃했습니다.');
     } catch(error) {
       feedback(errorText(error),true);
     }
   });
-  api('session').then(record=>record.authenticated ? load() : signedIn(false))
-    .catch(error=>{ signedIn(false); feedback(errorText(error),true); });
+  api('session').then(record => {
+    if (record.authenticated) return load();
+    signedOut();
+    if (pendingJob) el('signIn').hidden = false;
+  })
+    .catch(error=>{ signedOut(); feedback(errorText(error),true); });
 }

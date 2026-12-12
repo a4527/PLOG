@@ -2,7 +2,7 @@
 
 매일의 준비가 다음의 기회가 되도록.
 
-PLOG는 채용공고와 채용시장 분석을 보여주는 HTML·Chart.js 대시보드입니다. Vercel Node.js 함수가 Neon PostgreSQL에서 데이터를 조회합니다.
+PLOG는 채용시장 분석 대시보드(`/`)와 채용공고 페이지(`/jobs`)를 제공합니다. 채용공고 페이지에서 로그인하면 지원 현황과 전형 일정을 함께 관리할 수 있습니다. Vercel Node.js 함수가 Neon PostgreSQL에서 데이터를 조회합니다.
 
 앱 코드와 Vercel 설정은 [`app/`](app/)에, 저장소 문서와 검증 도구는 [`docs/`](docs/)와 [`scripts/`](scripts/)에 있습니다.
 

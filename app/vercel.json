@@ -7,8 +7,8 @@
       "destination": "/index.html"
     },
     {
-      "source": "/manage",
-      "destination": "/manage.html"
+      "source": "/jobs",
+      "destination": "/jobs.html"
     },
     {
       "source": "/api/automation/runs/:runId",
@@ -41,7 +41,7 @@
   ],
   "headers": [
     {
-      "source": "/manage",
+      "source": "/jobs",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -50,7 +50,7 @@
       ]
     },
     {
-      "source": "/manage.html",
+      "source": "/jobs.html",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -59,5 +59,17 @@
       ]
     }
   ],
-  "buildCommand": "npm run build"
+  "buildCommand": "npm run build",
+  "redirects": [
+    {
+      "source": "/manage",
+      "destination": "/jobs",
+      "permanent": false
+    },
+    {
+      "source": "/manage.html",
+      "destination": "/jobs",
+      "permanent": false
+    }
+  ]
 }

@@ -12,6 +12,9 @@
   });
   let page = 1;
   let request;
+  let view = 'all';
+  let latest;
+  let applications;
 
   function cell(row, content, detail) {
     const main = document.createElement('span');
@@ -43,6 +46,7 @@
   }
 
   function renderJobs(data) {
+    latest = data;
     rows.replaceChildren();
     const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
     for (const job of data.jobs) {
@@ -55,18 +59,20 @@
       cell(row, job.deadlineAt ? date.format(new Date(job.deadlineAt)) : (job.deadlineDate ?? '미확인'));
       const source = row.insertCell();
       source.append(sourceLink(job.sourceUrl) ?? document.createTextNode('—'));
-      const management = document.createElement('a');
-      management.className = 'job-meta';
-      management.href = '/manage?job='+encodeURIComponent(job.id);
-      management.target = '_blank';
-      management.rel = 'noopener';
-      management.textContent = '지원 관리';
-      source.append(management);
       if (job.platform) {
         const platform = document.createElement('span');
         platform.className = 'job-meta';
         platform.textContent = job.platform;
         source.append(platform);
+      }
+      if (applications) {
+        const records = applications.filter(record => record.job_id === job.id);
+        const personal = row.insertCell();
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = records.map(record => [record.status, record.stage_label].filter(Boolean).join(' · ') || '지원 기록').join(' / ') || '지원 기록 추가';
+        button.addEventListener('click', () => document.dispatchEvent(new CustomEvent('edit-job', { detail: job })));
+        personal.append(button);
       }
     }
     previous.disabled = data.page <= 1;
@@ -80,7 +86,10 @@
     request = current;
     const params = new URLSearchParams(new FormData(form));
     params.set('page', target);
+    params.set('status', view === 'open' && document.getElementById('jobConfirmed').checked
+      ? 'active' : view === 'all' ? document.getElementById('jobStatus').value : view);
     previous.disabled = next.disabled = true;
+    rows.setAttribute('aria-busy', 'true');
     error.hidden = true;
     status.textContent = '공고를 불러오는 중…';
     try {
@@ -97,13 +106,31 @@
       renderJobs(data);
     } catch (problem) {
       if (current.signal.aborted) return;
+      latest = undefined;
       rows.replaceChildren();
       status.textContent = '';
       error.textContent = problem.message;
       error.hidden = false;
+    } finally {
+      if (!current.signal.aborted) rows.removeAttribute('aria-busy');
     }
   }
 
+  document.addEventListener('applications-changed', event => {
+    applications = event.detail;
+    document.getElementById('applicationColumn').hidden = !applications;
+    if (latest) renderJobs(latest);
+    if (request && rows.getAttribute('aria-busy') === 'true') previous.disabled = next.disabled = true;
+  });
+  document.addEventListener('workspace-view', event => {
+    if (!['all', 'open', 'closed'].includes(event.detail) || view === event.detail) return;
+    view = event.detail;
+    document.getElementById('statusFilter').hidden = view !== 'all';
+    document.getElementById('confirmedFilter').hidden = view !== 'open';
+    document.getElementById('jobsHeading').textContent = { all:'전체 공고', open:'진행 중 공고', closed:'종료 공고' }[view];
+    loadJobs(1);
+  });
+  document.getElementById('jobConfirmed').addEventListener('change', () => loadJobs(1));
   form.addEventListener('submit', event => { event.preventDefault(); loadJobs(1); });
   form.querySelectorAll('select').forEach(select => select.addEventListener('change', () => loadJobs(1)));
   previous.addEventListener('click', () => loadJobs(page - 1));

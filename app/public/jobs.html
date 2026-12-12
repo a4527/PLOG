@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>PLOG 채용공고</title>
+  <script src="/job-list.js" defer></script>
+  <script src="/management.js" defer></script>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f7f9fc;color:#26364a;font:14px system-ui,sans-serif}
+    main{max-width:1320px;margin:auto;padding:24px 16px}header{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+    h1{font-size:23px;margin:0 0 12px}h2{font-size:17px;margin:0 0 12px}p{margin:8px 0}a{color:#365a91}
+    section{margin:14px 0;background:#fff;border:1px solid #e0e7ef;border-radius:12px;padding:18px}
+    form{display:flex;gap:10px;align-items:end;flex-wrap:wrap;padding:8px 0}
+    label{display:grid;gap:5px}input,textarea,select,button{font:inherit;border:1px solid #ced8e4;border-radius:8px;padding:8px;background:#fff;color:inherit}
+    textarea{width:100%;resize:vertical}button,summary{cursor:pointer}button:disabled{cursor:default;opacity:.6}
+    .wide{width:100%}.muted{color:#66778a}.error{color:#a12b2b}
+    details{padding:10px 0;border-top:1px solid #e0e7ef}details summary{font-weight:600}
+    .jobs-table{overflow-x:auto;margin-top:12px}.jobs-table table{width:100%;min-width:650px;border-collapse:collapse;font-size:13px;text-align:left}
+.jobs-table th,.jobs-table td{padding:9px 8px;border-bottom:1px solid #e0e7ef;vertical-align:top}.jobs-table th{color:#526479;background:#f7f9fc;white-space:nowrap}
+.jobs-table td:nth-child(n+3){white-space:nowrap}.job-title{display:block;font-weight:600}.job-role,.job-meta{display:block;color:#66778a;font-size:12px;margin-top:2px}
+.jobs-table a{color:#355a91}.jobs-pager{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+
+    [hidden]{display:none!important}
+    .views,.schedule-controls,.header-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}
+    .views button[aria-pressed="true"]{background:#26364a;color:white;border-color:#26364a}
+    .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.controls label{display:flex;align-items:center;gap:5px}
+    .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:12px;overflow:auto;padding-bottom:8px}
+    .lane{border:1px solid #e0e7ef;border-radius:10px;padding:10px;background:#f7f9fc}
+    .lane h3{margin:0 0 8px;font-size:14px}.lane button{width:100%;text-align:left;margin-bottom:5px}
+    dialog{width:min(700px,calc(100% - 24px));max-height:85vh;border:1px solid #ced8e4;border-radius:12px;color:inherit}
+    dialog::backdrop{background:#26364a66}
+    .calendar-scroll{overflow:auto}.month-grid{display:grid;grid-template-columns:repeat(7,minmax(115px,1fr));min-width:805px}
+    .weekday,.day{padding:8px;border:1px solid #e0e7ef}.day{min-height:88px}.day time{display:block;margin-bottom:5px}.day.today{background:#edf3fa}
+    .event{display:block;margin:4px 0;padding:4px 6px;border-radius:5px;background:#edf3fa;overflow-wrap:anywhere}
+    .event[data-kind="stage"]{background:#eee5f6}.event[data-kind="applied"]{background:#e7f3ec}
+    button.event{text-align:left;width:100%}.timeline{padding-left:24px}.timeline li{padding:5px 0 5px 8px;border-left:2px solid #ced8e4}
+
+  </style>
+</head>
+<body>
+<main>
+  <header><div><h1>PLOG 채용공고</h1><a href="/">대시보드</a></div><div class="header-actions"><button id="refresh" type="button">공고 새로고침</button><button id="showLogin" type="button" hidden>로그인</button><button id="logout" type="button" hidden>로그아웃</button></div></header>
+  <nav class="views" aria-label="채용공고 보기">
+    <button type="button" data-view="all" aria-pressed="true">전체</button>
+    <button type="button" data-view="open" aria-pressed="false">진행 중</button>
+    <button type="button" data-view="closed" aria-pressed="false">종료</button>
+    <button type="button" data-view="board" aria-pressed="false">지원 현황</button>
+    <button type="button" data-view="calendar" aria-pressed="false">채용 일정</button>
+    <button type="button" data-view="timeline" aria-pressed="false">채용 타임라인</button>
+  </nav>
+  <p id="message" role="status"></p>
+  <section id="signIn" hidden>
+    <h2>관리자 로그인</h2>
+    <form id="login">
+      <label>관리 비밀번호<input name="password" type="password" required maxlength="512" autocomplete="current-password"></label>
+      <button>로그인</button>
+    </form>
+  </section>
+<section id="jobList" aria-labelledby="jobsHeading">
+  <h2 id="jobsHeading">전체 공고</h2>
+  <form id="jobFilters" class="controls">
+    <label for="jobSearch" class="muted">검색</label>
+    <input id="jobSearch" name="q" type="search" maxlength="120" placeholder="기업명, 공고명, 직무">
+    <label id="statusFilter">모집 상태
+      <select id="jobStatus"><option value="all">전체</option><option value="unknown">미확인</option></select>
+    </label>
+    <label id="confirmedFilter" hidden><input id="jobConfirmed" type="checkbox">원문·마감 확인</label>
+    <label for="jobVerification" class="muted">원문</label>
+    <select id="jobVerification" name="verification">
+      <option value="all">전체</option><option value="verified">검증 완료</option><option value="unknown">미확인</option>
+    </select>
+    <label for="jobEligibility" class="muted">신입 지원</label>
+    <select id="jobEligibility" name="eligible">
+      <option value="all">전체</option><option value="yes">가능</option><option value="no">경력 전용</option><option value="unknown">미확인</option>
+    </select>
+    <label for="jobSort" class="muted">정렬</label>
+    <select id="jobSort" name="sort">
+      <option value="latest">최근 등록순</option><option value="deadline">마감일 빠른순</option><option value="company">기업명순</option>
+    </select>
+    <button type="submit">조회</button>
+  </form>
+  <p id="jobError" class="error" role="alert" hidden></p>
+  <div class="jobs-table" tabindex="0" aria-label="채용공고 목록">
+    <table>
+      <thead><tr><th scope="col">기업</th><th scope="col">공고·직무</th><th scope="col">경력 조건</th><th scope="col">모집 상태</th><th scope="col">마감일 (KST)</th><th scope="col">출처</th><th id="applicationColumn" scope="col" hidden>내 지원 상태 · 진행 단계</th></tr></thead>
+      <tbody id="jobRows"></tbody>
+    </table>
+  </div>
+  <div class="jobs-pager">
+    <button id="previousJobs" type="button" disabled>이전</button>
+    <button id="nextJobs" type="button" disabled>다음</button>
+    <span id="jobCount" class="muted" role="status"></span>
+  </div>
+</section>
+  <p id="privateHint" class="muted" hidden>개인 지원과 일정을 보려면 로그인해 주세요.</p>
+  <div id="manager" hidden>
+    <section id="boardView" hidden>
+      <div class="schedule-controls"><h2>지원 현황</h2><button id="addApplication" type="button">지원 기록 추가</button></div>
+      <div id="applications" class="board"></div>
+    </section>
+    <section id="scheduleView" hidden>
+      <h2 id="scheduleTitle">채용 일정</h2>
+      <div class="schedule-controls">
+        <button id="previousMonth" type="button">이전 달</button>
+        <button id="currentMonth" type="button">오늘</button>
+        <button id="nextMonth" type="button">다음 달</button>
+        <strong id="monthLabel" aria-live="polite"></strong>
+        <button id="addStage" type="button">전형·일정 추가</button>
+      </div>
+      <div id="calendar" class="calendar-scroll"></div>
+      <details><summary>전체 전형·일정 편집</summary><div id="stages"></div></details>
+    </section>
+  </div>
+  <dialog id="editor">
+    <p id="editorMessage" role="status"></p>
+    <h2 id="editorTitle"></h2>
+    <div id="editorBody"></div>
+    <form method="dialog"><button>닫기</button></form>
+  </dialog>
+</main>
+</body>
+</html>
