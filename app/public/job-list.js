@@ -38,7 +38,9 @@
       link.href = url.href;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
-      link.textContent = '원문 보기';
+      link.className = 'source-url';
+      link.textContent = url.host + url.pathname;
+      link.title = url.href;
       return link;
     } catch {
       return null;
@@ -49,30 +51,54 @@
     latest = data;
     rows.replaceChildren();
     const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
+    for (const [name, values] of Object.entries(data.options ?? {})) {
+      const select = form.elements.namedItem(name);
+      if (select) jobOptions.populate(select, values, select.value, '전체');
+    }
     for (const job of data.jobs) {
       const row = rows.insertRow();
-      cell(row, job.company);
-      cell(row, job.title, job.role === job.title ? null : job.role).className = 'job-title';
-      cell(row, job.experience ?? '미확인',
-        job.entryEligible === true ? '신입 가능' : job.entryEligible === false ? '경력 전용' : '신입 지원 미확인');
-      cell(row, recruitmentLabels[job.status], job.verification === 'verified' ? '원문 검증' : '원문 미확인');
-      cell(row, job.deadlineAt ? date.format(new Date(job.deadlineAt)) : (job.deadlineDate ?? '미확인'));
-      const source = row.insertCell();
-      source.append(sourceLink(job.sourceUrl) ?? document.createTextNode('—'));
-      if (job.platform) {
-        const platform = document.createElement('span');
-        platform.className = 'job-meta';
-        platform.textContent = job.platform;
-        source.append(platform);
+      const records = applications?.filter(record => record.job_id === job.id);
+      if (records) {
+        for (const [key, label, options] of [
+          ['status', '지원 상태', jobOptions.statuses],
+          ['stage_label', '진행 단계', jobOptions.stages],
+        ]) {
+          const privateCell = row.insertCell();
+          for (const record of records.length ? records : [null]) {
+            const select = document.createElement('select');
+            select.className = 'chip inline-option';
+            select.setAttribute('aria-label', job.company+' '+job.title+' '+label);
+            jobOptions.populate(select, options, record?.[key]);
+            select.addEventListener('change', () => {
+              select.disabled = true;
+              document.dispatchEvent(new CustomEvent('edit-application-field', {
+                detail: {job, record, key, value:select.value, select},
+              }));
+            });
+            privateCell.append(select);
+          }
+        }
       }
-      if (applications) {
-        const records = applications.filter(record => record.job_id === job.id);
-        const personal = row.insertCell();
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.textContent = records.map(record => [record.status, record.stage_label].filter(Boolean).join(' · ') || '지원 기록').join(' / ') || '지원 기록 추가';
-        button.addEventListener('click', () => document.dispatchEvent(new CustomEvent('edit-job', { detail: job })));
-        personal.append(button);
+      cell(row, job.title, job.company).className = 'job-title';
+      for (const value of [job.experience, job.recruitmentMethod, job.platform]) {
+        row.insertCell().append(jobOptions.chip(value || '—'));
+      }
+      cell(row, job.deadlineAt ? date.format(new Date(job.deadlineAt)) : (job.deadlineDate ?? '—'));
+      row.insertCell().append(sourceLink(job.sourceUrl) ?? document.createTextNode('—'));
+      const recruitment = cell(row, recruitmentLabels[job.status],
+        job.verification === 'verified' ? '원문 검증' : '원문 미확인');
+      recruitment.className = 'chip';
+      recruitment.dataset.tone = jobOptions.tone(recruitment.textContent);
+      if (records) {
+        const documents = row.insertCell();
+        if (!records.length) documents.textContent = '—';
+        for (const record of records) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = record.attachment_count ? '첨부 '+record.attachment_count+'개' : '지원 상세';
+          button.addEventListener('click', () => document.dispatchEvent(new CustomEvent('edit-job', { detail: job })));
+          documents.append(button);
+        }
       }
     }
     previous.disabled = data.page <= 1;
@@ -118,7 +144,7 @@
 
   document.addEventListener('applications-changed', event => {
     applications = event.detail;
-    document.getElementById('applicationColumn').hidden = !applications;
+    document.querySelectorAll('.private-column').forEach(column => { column.hidden = !applications; });
     if (latest) renderJobs(latest);
     if (request && rows.getAttribute('aria-busy') === 'true') previous.disabled = next.disabled = true;
   });
@@ -132,7 +158,9 @@
   });
   document.getElementById('jobConfirmed').addEventListener('change', () => loadJobs(1));
   form.addEventListener('submit', event => { event.preventDefault(); loadJobs(1); });
-  form.querySelectorAll('select').forEach(select => select.addEventListener('change', () => loadJobs(1)));
+  for (const input of form.elements) {
+    if (input.matches('select, input[type=date]')) input.addEventListener('change', () => loadJobs(1));
+  }
   previous.addEventListener('click', () => loadJobs(page - 1));
   next.addEventListener('click', () => loadJobs(page + 1));
   document.getElementById('refresh').addEventListener('click', () => loadJobs(page));

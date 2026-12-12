@@ -4,6 +4,8 @@
 
 ## 다음 세션 시작점
 
+- `feature/recruitment-table-controls`의 열 필터·개인 상태 선택·지원 보드 개편을 검토한다.
+
 - 채용공고 화면 개편은 `feature/recruitment-workspace`에서 검증한다. 운영 배포 후 공개 목록과 세션 기반 지원·일정 보기를 확인한다.
 - Vercel 운영 배포는 `a4527/PLOG`의 `main`에서 빌드하며 기존 운영 URL을 유지한다.
 - 다음 작업은 Notion 임베드 표시와 운영 데이터·통계 대조, Preview의 인증된 예약 실행 검증이다.

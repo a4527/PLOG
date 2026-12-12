@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>PLOG 채용공고</title>
+  <script src="/job-options.js" defer></script>
   <script src="/job-list.js" defer></script>
   <script src="/management.js" defer></script>
   <style>
@@ -21,6 +22,36 @@
 .jobs-table td:nth-child(n+3){white-space:nowrap}.job-title{display:block;font-weight:600}.job-role,.job-meta{display:block;color:#66778a;font-size:12px;margin-top:2px}
 .jobs-table a{color:#355a91}.jobs-pager{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
 
+    body{background:#f5f7fb;color:#202a3a}
+    main{max-width:1680px;padding:26px clamp(12px,3vw,42px)}
+    header{background:#e9eef8;border-radius:14px;padding:16px 20px}
+    h1{margin:0 0 3px;letter-spacing:-.04em}
+    section{padding:14px}
+    .views button{border-color:transparent;background:transparent}
+    .views button[aria-pressed="true"]{background:#31518e;border-color:#31518e}
+    .jobs-table{border:1px solid #dce4ef;border-radius:10px}
+    .jobs-table table{min-width:1020px}
+    .jobs-table th,.jobs-table td{padding:8px;border-right:1px solid #e8edf4}
+    .jobs-table th:last-child,.jobs-table td:last-child{border-right:0}
+    .jobs-table td{vertical-align:middle}
+    .jobs-table tbody tr:nth-child(even){background:#f8faff}
+    .jobs-table tbody tr:hover{background:#edf3ff}
+    .column-filter{gap:4px}.column-filter select,.column-filter input{max-width:150px;padding:4px}
+    .job-title{min-width:190px}.source-url{display:block;width:175px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .chip{display:inline-block;font-size:12px;font-weight:600;padding:3px 7px;border-radius:5px;background:#e8edf4;color:#34445b}
+    .chip[data-tone="blue"]{background:#dceaff;color:#244c94}
+    .chip[data-tone="green"]{background:#dcefe6;color:#24614b}
+    .chip[data-tone="purple"]{background:#eee3fa;color:#64448c}
+    .chip[data-tone="red"]{background:#fae2e3;color:#873c4a}
+    .chip[data-tone="amber"]{background:#f8ebd9;color:#794c23}
+    .inline-option{max-width:122px;padding:5px;border:1px solid #d4deed;border-radius:6px}
+    .lane{background:#eef3fa;align-self:start}
+    .lane[data-tone="green"]{background:#edf7f1}
+    .lane[data-tone="blue"]{background:#edf4ff}
+    .lane[data-tone="purple"]{background:#f4eefb}
+    .lane[data-tone="red"]{background:#fcf0f0}
+    .lane .board-card{display:grid;gap:6px;justify-items:start;padding:12px;white-space:normal}
+    .board-add{border-style:dashed;background:transparent;color:#31518e}
     [hidden]{display:none!important}
     .views,.schedule-controls,.header-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}
     .views button[aria-pressed="true"]{background:#26364a;color:white;border-color:#26364a}
@@ -83,7 +114,18 @@
   <p id="jobError" class="error" role="alert" hidden></p>
   <div class="jobs-table" tabindex="0" aria-label="채용공고 목록">
     <table>
-      <thead><tr><th scope="col">기업</th><th scope="col">공고·직무</th><th scope="col">경력 조건</th><th scope="col">모집 상태</th><th scope="col">마감일 (KST)</th><th scope="col">출처</th><th id="applicationColumn" scope="col" hidden>내 지원 상태 · 진행 단계</th></tr></thead>
+      <thead><tr>
+        <th class="private-column" scope="col" hidden>지원 상태</th>
+        <th class="private-column" scope="col" hidden>진행 단계</th>
+        <th scope="col">공고명</th>
+        <th scope="col"><label class="column-filter">경력 조건<select form="jobFilters" aria-label="경력 조건 필터" name="experience"><option value="">전체</option></select></label></th>
+        <th scope="col"><label class="column-filter">채용 방식<select form="jobFilters" aria-label="채용 방식 필터" name="method"><option value="">전체</option></select></label></th>
+        <th scope="col"><label class="column-filter">채용플랫폼<select form="jobFilters" aria-label="채용플랫폼 필터" name="platform"><option value="">전체</option></select></label></th>
+        <th scope="col"><label class="column-filter">마감일<input form="jobFilters" type="date" aria-label="마감일 필터 (KST)" name="deadline"></label></th>
+        <th scope="col">URL</th>
+        <th scope="col">모집 상태</th>
+        <th class="private-column" scope="col" hidden>제출한 서류</th>
+      </tr></thead>
       <tbody id="jobRows"></tbody>
     </table>
   </div>

@@ -4,7 +4,7 @@
   const fromJob = jobId && /^[1-9]\d{0,18}$/.test(jobId);
   const kstDay = new Intl.DateTimeFormat('en-CA', { timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit' });
   const kstTime = new Intl.DateTimeFormat('en-GB', { timeZone:'Asia/Seoul', hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
-  const boardStatuses = ['미지원', '준비 중', '지원 완료', '면접', '합격', '불합격'];
+  const boardStatuses = jobOptions.statuses;
   const publicViews = ['all', 'open', 'closed'];
   const editor = el('editor');
   const monthFormat = new Intl.DateTimeFormat('ko-KR', {timeZone:'UTC', year:'numeric', month:'long'});
@@ -12,6 +12,7 @@
   let view = 'all';
   let data;
   let sessionRevision = 0;
+  const pendingApplications = new Set();
 
   function feedback(text, error = false) {
     const message = editor.open ? el('editorMessage') : el('message');
@@ -79,7 +80,7 @@
     return label;
   }
 
-  function recordEditor(kind, current = null, fixedJob = null) {
+  function recordEditor(kind, current = null, fixedJob = null, initialStatus = '') {
     const application = kind === 'application';
     const dayKey = application ? 'applied_on' : 'scheduled_on';
     const timeKey = application ? 'applied_at' : 'scheduled_at';
@@ -103,17 +104,20 @@
       form.append(label);
     }
     if (application) {
-      const statusLabel = field('status','지원 상태','text',current?.status);
-      const status = document.createElement('select');
-      status.name = 'status';
-      status.setAttribute('aria-label', '지원 상태');
-      const options = current?.status && !boardStatuses.includes(current.status)
-        ? [...boardStatuses, current.status] : boardStatuses;
-      status.append(new Option('미지정', ''), ...options.map(value => new Option(value, value)));
-      status.value = current?.status ?? '';
-      statusLabel.firstElementChild.replaceWith(status);
-      form.append(statusLabel,
-        field('stage_label','진행 단계','text',current?.stage_label),
+      for (const [key, label, options, initial] of [
+        ['status', '지원 상태', boardStatuses, initialStatus],
+        ['stage_label', '진행 단계', jobOptions.stages, ''],
+      ]) {
+        const wrapper = document.createElement('label');
+        wrapper.textContent = label;
+        const select = document.createElement('select');
+        select.name = key;
+        select.setAttribute('aria-label', label);
+        jobOptions.populate(select, options, current?.[key] ?? initial);
+        wrapper.append(select);
+        form.append(wrapper);
+      }
+      form.append(
         field('interested','관심 공고','checkbox',current?.interested));
     } else {
       const name = field('name','단계·일정 이름','text',current?.name);
@@ -212,16 +216,35 @@
       const lane = document.createElement('div');
       lane.className = 'lane';
       const heading = document.createElement('h3');
-      heading.textContent = status;
+      heading.append(jobOptions.chip(status));
+      lane.dataset.tone = jobOptions.tone(status);
       lane.append(heading);
       for (const record of data.applications) {
         if ((record.status || '미지정') !== status) continue;
         const card = document.createElement('button');
         const title = [record.company, record.title].filter(Boolean).join(' · ') || '지원 기록 '+record.id;
-        card.textContent = [title, record.stage_label].filter(Boolean).join(' · ');
+        card.className = 'board-card';
+        const name = document.createElement('strong');
+        name.textContent = title;
+        card.append(name);
+        if (record.stage_label) card.append(jobOptions.chip(record.stage_label));
+        const date = record.applied_at ? kstDay.format(new Date(record.applied_at)) : record.applied_on;
+        if (date || record.attachment_count) {
+          const metadata = document.createElement('span');
+          metadata.className = 'muted';
+          metadata.textContent = [date, record.attachment_count ? '첨부 '+record.attachment_count+'개' : null].filter(Boolean).join(' · ');
+          card.append(metadata);
+        }
         card.addEventListener('click', () => openEditor(title, recordEditor('application', record)));
         lane.append(card);
       }
+      const add = document.createElement('button');
+      add.type = 'button';
+      add.className = 'board-add';
+      add.textContent = '+ 지원 기록';
+      add.addEventListener('click', () => openEditor('지원 기록 추가', recordEditor('application', null, null,
+        status === '미지정' ? '' : status)));
+      lane.append(add);
       board.append(lane);
     }
   }
@@ -342,6 +365,30 @@
     document.dispatchEvent(new CustomEvent('workspace-view', {detail:view}));
   });
   document.addEventListener('edit-job', event => editJob(event.detail));
+  document.addEventListener('edit-application-field', async event => {
+    const {job, record, key, value, select} = event.detail;
+    const pending = record ? 'record-'+record.id : 'job-'+job.id;
+    if (!data || pendingApplications.has(pending)) {
+      select.value = record?.[key] ?? '';
+      select.disabled = false;
+      return;
+    }
+    pendingApplications.add(pending);
+    const changes = {[key]:value || null};
+    if (!record) changes.job_id = job.id;
+    try {
+      await api('records', record ? 'PATCH' : 'POST', {kind:'application', id:record?.id, changes});
+      await load();
+      feedback('저장했습니다.');
+    } catch (error) {
+      select.value = record?.[key] ?? '';
+      if (error.message === '401') signedOut();
+      feedback(errorText(error),true);
+    } finally {
+      pendingApplications.delete(pending);
+      select.disabled = false;
+    }
+  });
   el('editor').addEventListener('close', () => {
     if (!editor.open) el('editorBody').replaceChildren();
   });
