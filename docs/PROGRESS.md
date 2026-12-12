@@ -16,7 +16,7 @@
 | Neon 운영 | `production` (`br-dawn-thunder-bi4dna8a`)에 초기 스키마, 최신 Notion 데이터, 서비스별 DB 역할을 적용했다. |
 | Vercel Preview | 기존 `career-dashboard` 프로젝트에 로컬 코드를 직접 업로드한 [Preview](https://career-dashboard-luhcd202g-cloud-career-dashboard.vercel.app/)에서 기능을 검증했다. |
 | Vercel 운영 | 기존 `career-dashboard` 프로젝트에 `a4527/PLOG`의 `main`과 빌드 루트 `app`을 연결했다. [운영 URL](https://career-dashboard-five-psi.vercel.app/)에서 상태·조회·인증 API를 확인했다. |
-| GPT 예약 작업 | 기존 `맞춤 클라우드 채용 분석`이 활성 상태다. 예약 실행 환경과 새 API에 인증 요청을 보내는 동작은 아직 확인되지 않았다. |
+| GPT 예약 작업 | 기존 `맞춤 클라우드 채용 분석`이 활성 상태다. 운영·Preview의 API 인증과 Preview 배치 재전송을 확인했다. 기존 예약 작업에는 읽기 전용 연결 점검을 추가했다. 예약 실행의 인증 연결과 PLOG 쓰기 전환은 남아 있다. |
 
 이관과 기능 검증의 상세 결과는 [2026-12-12 작업 기록](worklogs/2026-12-12.md)에 있다.
 

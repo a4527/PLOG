@@ -13,6 +13,30 @@
     {
       "source": "/api/automation/runs/:runId",
       "destination": "/api/automation/run?runId=:runId"
+    },
+    {
+      "source": "/mcp",
+      "destination": "/api/automation-mcp"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource",
+      "destination": "/api/automation-mcp?metadata=1"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource/mcp",
+      "destination": "/api/automation-mcp?metadata=1"
+    },
+    {
+      "source": "/auth/sign-in",
+      "destination": "/api/automation-connect?view=login"
+    },
+    {
+      "source": "/auth/consent",
+      "destination": "/api/automation-connect?view=consent"
+    },
+    {
+      "source": "/auth/setup",
+      "destination": "/api/automation-connect?view=setup"
     }
   ],
   "headers": [
@@ -34,5 +58,6 @@
         }
       ]
     }
-  ]
+  ],
+  "buildCommand": "npm run build"
 }

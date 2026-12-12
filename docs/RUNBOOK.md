@@ -29,12 +29,21 @@ node app/scripts/prepare-notion-import.mjs /private/snapshot.json /private/impor
 
 기존 작업 `맞춤 클라우드 채용 분석`은 Asia/Seoul 기준으로 실행된다. 새 연결을 검증할 때까지 기존 작업을 유지한다. [현재 검증 상태](PROGRESS.md#현재-상태)
 
+기존 작업은 이미 승인된 PLOG 연결을 사용할 수 있을 때만 운영 공고 조회를 한 번 시도하고 결과를 보고한다. 저장 경로는 Preview에서 인증과 재전송까지 검증했다. [계약 검증 기록](worklogs/2026-12-12.md#예약-작업-자동화-계약-검증)
+
 ### 직접 연결 검증
 
 1. 예약 실행에서 접근 가능한 HTTP 또는 MCP 도구를 확인한다. 도구의 시크릿 저장소에 별도의 Preview 자동화 토큰을 넣는다.
 2. 기존 작업 변경 전에 검증 실행에서 Preview의 `GET /api/automation/jobs?limit=1`을 호출한다. Vercel 배포 보호와 자동화 Bearer 인증을 각각 통과해야 한다.
 3. 서면으로 확인된 실제 공고를 대상으로 변경 없는 기존 필드를 전달하고, 처리 결과 및 같은 `runId` 재전송 결과를 확인한다. 예시 가짜 공고는 로컬 시험 DB에서만 사용한다.
 4. 예약 실행 자체에서 결과를 확인한 후 [교체용 프롬프트](operations/gpt-scheduled-task-prompt.md)를 적용한다. 실제 호출 수단이 확인될 때까지 예전 작업을 유지한다.
+
+### ChatGPT용 PLOG MCP
+
+- ChatGPT에는 운영 주소의 `/mcp`를 Streamable HTTP와 OAuth로 연결한다. MCP는 공고 후보 조회, 배치 저장, 실행 결과 조회를 제공한다.
+- OAuth 발급자는 공고·지원 데이터와 분리된 Neon Auth 프로젝트다. 배포에는 `PLOG_MCP_AUTH_ISSUER`, `PLOG_MCP_RESOURCE`, `PLOG_MCP_USER_ID`를 지정한다. 허용된 계정과 일치하는 OAuth 토큰만 공고 도구를 호출할 수 있다.
+- 처음 연결할 때 `/auth/setup`에서 이메일 로그인으로 연결 ID를 확인한다. 운영자 등록 후 `/auth/setup`은 닫히고, OAuth 관리 화면에서 새 계정 생성을 끈다.
+- `PLOG_MCP_WRITES_ENABLED=true`는 인증된 조회가 확인된 배포에 설정한다. 환경 변수 변경은 새 배포에 적용된다. 예약 작업은 인증된 쓰기 호출이 확인된 뒤 전환한다.
 
 커스텀 GPT의 Actions는 별도의 GPT 실행 방식이다. ChatGPT 예약 작업 문서에는 GPTs가 지원되지 않는다고 명시돼 있다. [ChatGPT 예약 작업 문서](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt)
 
