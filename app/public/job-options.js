@@ -1,6 +1,10 @@
 const jobOptions = {
-  statuses: ['미지원', '준비 중', '지원 완료', '면접', '합격', '불합격'],
+  statuses: ['준비 중', '지원 완료', '면접', '합격', '불합격'],
   stages: ['대기', '서류', '코테', '과제', '1차 면접', '2차 면접'],
+  applicationStatus(value) {
+    const status = value?.trim();
+    return status && !['미지원', '미지정'].includes(status) ? value : '';
+  },
   tone(value) {
     if (!value) return 'neutral';
     if (['준비 중', '원티드', '잡코리아', '링커리어'].includes(value) || value.startsWith('신입')) return 'blue';
@@ -18,6 +22,7 @@ const jobOptions = {
     return element;
   },
   populate(select, values, current, emptyLabel = '미지정') {
+    if (values === this.statuses) current = this.applicationStatus(current);
     select.replaceChildren(new Option(emptyLabel, ''));
     for (const value of new Set([...values, current])) {
       if (value) select.add(new Option(value, value));

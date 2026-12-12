@@ -68,7 +68,7 @@
             const select = document.createElement('select');
             select.className = 'chip inline-option';
             select.setAttribute('aria-label', job.company+' '+job.title+' '+label);
-            jobOptions.populate(select, options, record?.[key]);
+            jobOptions.populate(select, options, record?.[key], key === 'status' ? '—' : undefined);
             select.addEventListener('change', () => {
               select.disabled = true;
               document.dispatchEvent(new CustomEvent('edit-application-field', {

@@ -113,7 +113,7 @@
         const select = document.createElement('select');
         select.name = key;
         select.setAttribute('aria-label', label);
-        jobOptions.populate(select, options, current?.[key] ?? initial);
+        jobOptions.populate(select, options, current?.[key] ?? initial, key === 'status' ? '—' : undefined);
         wrapper.append(select);
         form.append(wrapper);
       }
@@ -211,7 +211,8 @@
   function renderBoard() {
     const board = el('applications');
     board.replaceChildren();
-    const statuses = new Set([...boardStatuses, ...data.applications.map(record => record.status || '미지정')]);
+    const savedStatuses = data.applications.map(record => jobOptions.applicationStatus(record.status)).filter(Boolean);
+    const statuses = new Set([...boardStatuses, ...savedStatuses]);
     for (const status of statuses) {
       const lane = document.createElement('div');
       lane.className = 'lane';
@@ -220,7 +221,7 @@
       lane.dataset.tone = jobOptions.tone(status);
       lane.append(heading);
       for (const record of data.applications) {
-        if ((record.status || '미지정') !== status) continue;
+        if (record.status !== status) continue;
         const card = document.createElement('button');
         const title = [record.company, record.title].filter(Boolean).join(' · ') || '지원 기록 '+record.id;
         card.className = 'board-card';
@@ -242,8 +243,7 @@
       add.type = 'button';
       add.className = 'board-add';
       add.textContent = '+ 지원 기록';
-      add.addEventListener('click', () => openEditor('지원 기록 추가', recordEditor('application', null, null,
-        status === '미지정' ? '' : status)));
+      add.addEventListener('click', () => openEditor('지원 기록 추가', recordEditor('application', null, null, status)));
       lane.append(add);
       board.append(lane);
     }
@@ -367,9 +367,10 @@
   document.addEventListener('edit-job', event => editJob(event.detail));
   document.addEventListener('edit-application-field', async event => {
     const {job, record, key, value, select} = event.detail;
+    const previousValue = key === 'status' ? jobOptions.applicationStatus(record?.status) : record?.[key] ?? '';
     const pending = record ? 'record-'+record.id : 'job-'+job.id;
     if (!data || pendingApplications.has(pending)) {
-      select.value = record?.[key] ?? '';
+      select.value = previousValue;
       select.disabled = false;
       return;
     }
@@ -381,7 +382,7 @@
       await load();
       feedback('저장했습니다.');
     } catch (error) {
-      select.value = record?.[key] ?? '';
+      select.value = previousValue;
       if (error.message === '401') signedOut();
       feedback(errorText(error),true);
     } finally {
