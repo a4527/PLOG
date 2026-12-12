@@ -6,5 +6,6 @@ node_modules/
 
 .plog-private/
 
-# Local clone of the prior dashboard repository.
-/Cloud-career-dashboard/
+# project-harness가 추가
+!.env.*.example
+.tools/
