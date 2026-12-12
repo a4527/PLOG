@@ -3,10 +3,17 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "build": "esbuild auth/connect.js --bundle --minify --format=esm --outfile=public/automation-connect.bundle.js"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@neon/auth": "0.8.2",
+    "jose": "6.3.1",
     "pg": "^8.23.1",
     "zod": "^4.5.4"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
   }
 }

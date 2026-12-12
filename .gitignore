@@ -9,3 +9,5 @@ node_modules/
 # project-harness가 추가
 !.env.*.example
 .tools/
+
+/app/public/automation-connect.bundle.js
