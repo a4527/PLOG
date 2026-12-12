@@ -7,7 +7,7 @@
 3. 해당 환경의 서버 변수 `DATABASE_URL`에 Neon의 조회 전용 pooled 주소를 설정합니다. 개인 관리에는 `MANAGEMENT_DATABASE_URL`과 `DASHBOARD_PASSWORD`, 공고 자동화에는 `AUTOMATION_DATABASE_URL`과 `AUTOMATION_API_KEY`를 사용합니다. Preview는 개발 브랜치와 별도 시크릿을 사용합니다.
 4. 배포 후 `/api/health`의 200 응답과 대시보드의 공고 목록·분석 차트를 확인합니다.
 
-운영 전환에서는 새 URL의 대시보드·개인 관리·자동화 API를 확인하고 Notion 임베드의 표시까지 확인한 뒤 기존 배포를 종료한다. 전환 조건을 충족할 때까지 기존 운영 URL을 유지한다. [전환 진행 현황](PROGRESS.md#남은-작업)
+운영 프로젝트 `career-dashboard`는 `a4527/PLOG`의 `main`을 배포한다. 소스를 교체할 때는 운영 도메인을 유지하고 배포 커밋과 별칭을 대조한다. 대시보드, 공고 목록, 관리자 인증 경계, 자동화 인증과 Notion 임베드를 확인한다. [전환 진행 현황](PROGRESS.md#남은-작업)
 
 ## 로컬 시크릿
 
