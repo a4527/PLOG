@@ -1,4 +1,15 @@
-# PLOG 자동화 API
+# API
+
+## 대시보드와 개인 관리
+
+- `GET /api/dashboard?scope=all|active`는 검증 공고의 통계와 확보 건수를 반환합니다. 상단 전체 건수는 이관한 전체 공고를 포함합니다.
+- `GET /api/jobs`는 기업명과 직무가 기록된 공고를 한 페이지에 15건씩 반환합니다. `q`, `status`, `verification`, `eligible`, `sort`, `page`를 지원합니다. 공고 출처와 공개 공고 필드만 반환합니다.
+- `GET /api/health`는 DB와 요약 View를 확인합니다.
+- `/manage`는 별도 브라우저 탭에서 관리자 로그인 후 지원·전형·일정을 조회하고 수정합니다.
+- `/api/manage/session`은 세션 확인(`GET`), 로그인(`POST`), 로그아웃(`DELETE`)을 처리합니다.
+- `/api/manage/records`는 관리자 세션을 확인한 뒤 지원·전형 기록을 조회(`GET`), 생성(`POST`), 수정(`PATCH`)합니다. 세션이 없으면 401을 반환합니다.
+
+## 공고 자동화
 
 자동화 호출에는 `Authorization: Bearer <AUTOMATION_API_KEY>`를 사용한다. 자동화 DB 역할은 공고·분류·출처와 수신 이력만 읽거나 쓸 수 있다. 대시보드 조회와 관리자 세션에는 각각 별도 역할을 사용한다.
 
@@ -15,7 +26,7 @@
 
 네트워크 오류로 결과를 받지 못했으면 같은 `runId`로 상태를 먼저 조회한다. 기록이 없으면 같은 요청을 다시 보낸다. 처리된 배치에서 실패 항목을 수정했으면 해당 항목만 새 `runId`로 보낸다.
 
-## 예시
+### 예시
 
 아래는 계약 설명용 데이터다. 테스트는 로컬 시험 DB에서만 실행한다.
 
@@ -60,4 +71,4 @@
 }
 ```
 
-[OpenAPI 스키마](automation-openapi.yaml) · [예약 작업 연결 절차](automation-integration.md)
+[OpenAPI 스키마](automation-openapi.yaml) · [예약 작업 연결 절차](../RUNBOOK.md#예약-작업-연결)

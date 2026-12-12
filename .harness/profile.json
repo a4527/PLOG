@@ -1,0 +1,90 @@
+{
+  "name": "PLOG",
+  "description": "채용공고·채용시장 분석과 개인 지원·전형·일정을 관리하는 대시보드다. `app/` 아래에 Vercel 설정, 브라우저 화면(`public/`), Node.js 함수(`api/`), 서버 로직(`lib/`), Neon PostgreSQL 스키마(`db/`)가 있다.",
+  "preset": "small",
+  "add": [
+    "doc-lint",
+    "github",
+    "design",
+    "progress",
+    "ops"
+  ],
+  "remove": [
+    "tasks"
+  ],
+  "public": true,
+  "default_branch": "main",
+  "invariants": [
+    "공개 대시보드와 공고 목록은 공개 공고 필드만 반환한다. 공개 조회·개인 관리·공고 자동화는 별도 DB 역할을 사용하며 개인 지원·전형·일정은 인증된 관리자에게만 노출한다.",
+    "공고 자동화는 같은 `runId`와 같은 요청을 멱등하게 처리하고, 부분 갱신과 배치 재처리에서 개인 지원 메모와 기존 확인 정보를 보존한다.",
+    "채용시장 분석의 집계는 원문 검증 공고를 기준으로 한다. 누적 확보 건수와 분석에 실제로 사용한 분모를 구분한다."
+  ],
+  "pitfalls": [
+    "로컬 환경별 시크릿과 Notion 백업은 Git에서 제외되는 `.plog-private/`에 둔다. [운영 절차](docs/RUNBOOK.md#로컬-시크릿)"
+  ],
+  "docs_exclude": [
+    ".plog-private/",
+    ".agents/",
+    ".aws/",
+    ".codex/",
+    ".vercel/",
+    "app/.vercel/"
+  ],
+  "stack": [
+    "node"
+  ],
+  "node_dirs": [
+    "app"
+  ],
+  "ci_setup": [
+    "npm --prefix app ci"
+  ],
+  "verify_groups": [
+    {
+      "name": "node",
+      "paths": [
+        "app/**",
+        ".harness/verify.toml",
+        "scripts/verify.py",
+        ".github/workflows/checks.yml"
+      ],
+      "commands": [
+        "npm --prefix app test"
+      ],
+      "requires": [
+        "npm",
+        "node"
+      ]
+    },
+    {
+      "name": "docs",
+      "paths": [
+        "**/*.md",
+        "docs/**",
+        ".harness/profile.json",
+        ".harness/verify.toml",
+        "scripts/check_docs.py",
+        "scripts/verify.py",
+        ".github/workflows/checks.yml"
+      ],
+      "commands": [
+        "{python} scripts/check_docs.py"
+      ],
+      "requires": []
+    }
+  ],
+  "design_api": true,
+  "design_data": true,
+  "modules": [
+    "core",
+    "githooks",
+    "verify",
+    "decisions",
+    "design",
+    "progress",
+    "ops",
+    "doc-lint",
+    "github"
+  ],
+  "harness_version": "0.1.0"
+}

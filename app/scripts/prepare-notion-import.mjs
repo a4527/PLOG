@@ -3,7 +3,7 @@ import { roleCategory, dutyCategories, normalizeTech, technologyCategory } from 
 
 const [snapshotPath, outputPath] = process.argv.slice(2);
 if (!snapshotPath || !outputPath) {
-  throw new Error('Usage: node scripts/prepare-notion-import.mjs <snapshot.json> <new-output.json>');
+  throw new Error('Usage: node app/scripts/prepare-notion-import.mjs <snapshot.json> <new-output.json>');
 }
 
 const snapshot = JSON.parse(await readFile(snapshotPath, 'utf8'));

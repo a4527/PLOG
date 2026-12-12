@@ -1,0 +1,13 @@
+# project-harness: 의존성과 GitHub Actions(SHA 고정 포함)를 매주 확인해 PR을 연다.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+  - package-ecosystem: "npm"
+    directory: "/app"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
