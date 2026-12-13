@@ -5,7 +5,7 @@
 - `GET /api/dashboard?scope=all|active`는 검증 공고의 통계와 확보 건수를 반환합니다. 상단 전체 건수는 이관한 전체 공고를 포함합니다.
 - `GET /api/jobs`는 기업명과 직무가 기록된 공고를 한 페이지에 15건씩 반환합니다. `q`, `status`, `verification`, `eligible`, `sort`, `page`를 지원합니다. 열 필터는 `experience`, `method`, `platform`으로 표시값의 일치 여부를, `deadline`으로 한국시간 기준 마감 날짜(`YYYY-MM-DD`)를 조회합니다. 응답의 `options`는 페이지 나누기 전의 경력 조건·채용 방식·대표 플랫폼 선택지를 제공합니다. 공고 출처와 공개 공고 필드만 반환합니다.
 - `GET /api/health`는 DB와 요약 View를 확인합니다.
-- `/manage`는 별도 브라우저 탭에서 관리자 로그인 후 지원·전형·일정을 조회하고 수정합니다.
+- `/jobs`에서 관리자 로그인 후 지원·전형·일정을 조회하고 수정합니다. 기존 `/manage` 주소는 `/jobs`로 이동합니다.
 - `/api/manage/session`은 세션 확인(`GET`), 로그인(`POST`), 로그아웃(`DELETE`)을 처리합니다.
 - `/api/manage/records`는 관리자 세션을 확인한 뒤 지원·전형 기록을 조회(`GET`), 생성(`POST`), 수정(`PATCH`)합니다. 세션이 없으면 401을 반환합니다.
 

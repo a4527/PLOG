@@ -1,36 +1,22 @@
 # PLOG 진행 현황
 
-2026-12-12 기준
+2026-12-13 기준
 
 ## 다음 세션 시작점
 
-- 운영 관리자 역할의 `applications.legacy_properties` 쓰기 권한을 확인했다. 현재 해당 열의 INSERT·UPDATE 권한이 없어 Drive 링크 저장 경로를 운영에서 확인하기 전에 권한을 보완해야 한다. 참고 SQL은 [초기 역할 설정](RUNBOOK.md#neon-초기-설정)에 있다.
-
-- `feature/recruitment-table-controls`의 열 필터·개인 상태 선택·지원 보드 개편을 검토한다.
-
-- 채용공고 화면 개편은 `feature/recruitment-workspace`에서 검증한다. 운영 배포 후 공개 목록과 세션 기반 지원·일정 보기를 확인한다.
-- Vercel 운영 배포는 `a4527/PLOG`의 `main`에서 빌드하며 기존 운영 URL을 유지한다.
-- 다음 작업은 Notion 임베드 표시와 운영 데이터·통계 대조, Preview의 인증된 예약 실행 검증이다.
-
-- `feature/submitted-document-links`의 제출한 서류 링크 저장을 검토한다. 운영 DB 마이그레이션 없이 기존 관리자 API를 확장한다.
-
-- 태그·마감일 편집을 검토한다. 운영 반영은 `004_workspace_editors.sql` 적용과 앱 배포를 순서대로 진행한다.
+1. 운영 관리자 역할 `plog_prod_manager`의 `applications.legacy_properties` 열에 필요한 INSERT·UPDATE 권한을 승인 후 보완한다. 로그인 후 공고 한 건의 제출 서류 링크를 추가·재조회·삭제해 운영에서 확인한다. 권한 기준은 [초기 역할 설정](RUNBOOK.md#neon-초기-설정)에 있다.
+2. 신규 설치 안내 커밋 `72ebc6a`와 작업 마무리 문서를 검토해 반영한다. Neon 역할 설정은 로컬 PostgreSQL에서 검증했고, 별도 계정의 새 Vercel 프로젝트와 OAuth 연결은 미검증 상태다.
+3. Notion의 기존 대시보드 임베드와 운영 로그인 후 태그·마감 편집을 확인한다. 기존 Notion DB 정리는 운영 데이터·통계 대조와 사용자 승인 이후 진행한다.
 
 ## 현재 상태
 
 | 영역 | 상태 |
 |---|---|
-| GitHub | [PR #1](https://github.com/a4527/PLOG/pull/1)에서 앱을 `app/`으로 옮기고 하네스와 문서를 적용했다. CI와 Gitleaks를 통과해 `main`에 병합했다. |
-| Neon 개발 | `plog-migration-dev` (`br-icy-hall-biyz1qbq`)에서 이관, 권한 분리, 기능을 검증했다. |
-| Neon 운영 | `production` (`br-dawn-thunder-bi4dna8a`)에 초기 스키마, 최신 Notion 데이터, 서비스별 DB 역할을 적용했다. |
-| Vercel Preview | 기존 `career-dashboard` 프로젝트에 로컬 코드를 직접 업로드한 [Preview](https://career-dashboard-luhcd202g-cloud-career-dashboard.vercel.app/)에서 기능을 검증했다. |
-| Vercel 운영 | 기존 `career-dashboard` 프로젝트에 `a4527/PLOG`의 `main`과 빌드 루트 `app`을 연결했다. [운영 URL](https://career-dashboard-five-psi.vercel.app/)에서 상태·조회·인증 API를 확인했다. |
-| GPT 예약 작업 | 기존 `맞춤 클라우드 채용 분석`이 활성 상태다. 운영·Preview의 API 인증과 Preview 배치 재전송을 확인했다. 기존 예약 작업에는 읽기 전용 연결 점검을 추가했다. 예약 실행의 인증 연결과 PLOG 쓰기 전환은 남아 있다. |
+| GitHub | `origin/main` 최신 확인 커밋은 `2fd4538`이다. 문서 커밋 `72ebc6a`는 로컬 `docs/self-hosting-readme`에 있다. |
+| Neon 개발 | `plog-migration-dev`에서 공고 열 필터를 조회했고, 운영 배포 전 `004_workspace_editors.sql`을 롤백되는 트랜잭션으로 시험했다. |
+| Neon 운영 | `production`에 `004_workspace_editors.sql`을 적용했다. 관리자만 새 편집 테이블에 쓸 수 있음을 확인했다. |
+| Vercel 운영 | `career-dashboard`가 `2fd4538`을 배포했다. 대시보드와 별도 채용공고 페이지, 색상 태그·마감일 편집 코드, 공개 API의 200 응답과 비로그인 관리 API의 401 응답을 확인했다. [운영 URL](https://career-dashboard-five-psi.vercel.app/) |
+| GPT 예약 작업 | 전환 이후 12월 12일 19:03 KST에 검증 배치 변경 없음 1건과 실제 공고 등록 1건이 운영 Neon에 기록된 것을 확인했다. 첫 검증 이후의 전체 예약 실행을 대조하지는 않았다. |
+| Git 훅 | 이 저장소는 `.githooks`를 사용한다. 이번 커밋·푸시에서 Gitleaks 검사가 실행됐다. |
 
-이관과 기능 검증의 상세 결과는 [2026-12-12 작업 기록](worklogs/2026-12-12.md)에 있다.
-
-## 남은 작업
-
-1. 기존 URL을 사용하는 Notion 임베드의 표시와 관리자 로그인 후 개인 관리 화면을 확인한다.
-2. 예약 실행에서 사용할 인증된 HTTP 또는 MCP 도구를 검증하고, 실제 요청과 응답 확인 후 기존 예약 작업을 교체한다. 직접 연결을 사용할 수 없는 경우의 JSON 중계 경로는 [예약 작업 연결 절차](RUNBOOK.md#예약-작업-연결)에 정리했다.
-3. 운영 전환 이후 데이터·통계를 최종 대조하고, 기존 Notion DB 정리는 사용자 승인을 받아 진행한다.
+[12월 13일 작업·검증 기록](worklogs/2026-12-13.md) · [이관 기록](worklogs/2026-12-12.md) · [서비스 설계](DESIGN.md)
