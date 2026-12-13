@@ -41,6 +41,7 @@ scripts/install_gitleaks.sh
 python3 scripts/verify.py --all
 ```
 
+- [제품 기획서](docs/PRODUCT_PLAN.md)
 - [설계와 서비스 아키텍처](docs/DESIGN.md)
 - [대시보드·개인 관리·자동화 API](docs/design/API.md)
 - [배포·Notion 이관·예약 작업 운영](docs/RUNBOOK.md)
