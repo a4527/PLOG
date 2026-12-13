@@ -2,7 +2,7 @@
 
 ## Neon 초기 설정
 
-1. Neon에서 PLOG에 사용할 프로젝트와 DB를 만듭니다. 소유자 역할의 직접 연결에서 [DB SQL](../app/db/)의 `001_initial.sql`, `002_management_sessions.sql`, `003_automation_round.sql`, `004_workspace_editors.sql`을 번호순으로 적용합니다. 새 DB에서는 샘플 공고 없이 시작할 수 있습니다. 기존 Notion 기록을 가져오려면 [이관 절차](#notion-데이터-이관)를 따릅니다.
+1. Neon에서 PLOG에 사용할 프로젝트와 DB를 만듭니다. 소유자 역할의 직접 연결에서 [DB SQL](../app/db/)의 `001_initial.sql`, `002_management_sessions.sql`, `003_automation_round.sql`, `004_workspace_editors.sql`, `005_automation_workflow.sql`을 번호순으로 적용합니다. 새 DB에서는 샘플 공고 없이 시작할 수 있습니다. 기존 Notion 기록을 가져오려면 [이관 절차](#notion-데이터-이관)를 따릅니다.
 2. 같은 연결에서 [setup-roles.sql](../app/db/setup-roles.sql)을 실행해 `plog_prod_reader`, `plog_prod_manager`, `plog_prod_automation` 역할과 권한을 설정합니다. 연결 암호는 대화형 `psql`의 `\password <역할명>`으로 각각 지정합니다.
 3. Neon의 **Connect**에서 해당 브랜치, DB, 역할을 하나씩 선택하고 **Pooling**을 켠 앱용 연결 문자열을 준비합니다. 아래 Vercel 환경 변수 표에 맞춰 역할별 주소를 입력합니다. [Neon 연결 방법](https://neon.com/docs/connect/connect-from-any-app)
 
@@ -51,6 +51,13 @@ node app/scripts/prepare-notion-import.mjs /private/snapshot.json /private/impor
 4. 커스텀 앱 연결이나 예약 실행 도구를 사용할 수 없는 계정·워크스페이스에서는 [JSON 중계](#중계-경로)를 사용합니다. [ChatGPT 커스텀 MCP 앱 연결](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) · [ChatGPT 예약 작업](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt)
 
 기존 운영 작업은 `맞춤 클라우드 채용 분석`이며 Asia/Seoul 기준으로 실행됩니다. 기존 연결을 유지보수할 때는 [현재 검증 상태](PROGRESS.md#현재-상태)와 [운영용 프롬프트](operations/gpt-scheduled-task-prompt.md)를 확인합니다.
+
+### 중단 복구 모드
+
+1. 개발 DB에 [005_automation_workflow.sql](../app/db/005_automation_workflow.sql)을 적용합니다. 마이그레이션이 자동화 역할에 큐 접근 권한을, 관리자에게는 집계 뷰 조회 권한만 부여합니다.
+2. `PLOG_WORKFLOW_ENABLED=true`로 개발 배포를 다시 만들고 ChatGPT 앱의 도구 목록을 새로고침합니다. 기존 `PLOG_MCP_WRITES_ENABLED` 설정도 사용합니다. 예약 모드로 전환하기 전에 개발 연결에서 후보 기록, 실행권 만료 후 복구, 저장 결과 재조회를 확인합니다.
+3. 운영에는 DB 마이그레이션을 먼저 적용합니다. 새 배포에서 관리자 현황과 MCP 도구를 확인한 뒤 기존 예약 한 개의 프롬프트를 [복구 모드 템플릿](operations/gpt-scheduled-task-prompt.md#중단-복구-모드)으로 바꿉니다. 예약은 Asia/Seoul 기준 시간별 실행을 사용하고, 검색 회차는 08:00·13:00·19:00에 열립니다. 19시 이후 처리할 다음 실행도 확보합니다.
+4. 일시 중지할 때는 예약을 멈추거나 플래그를 끄고 재배포합니다. 작업 이력은 유지됩니다. 처리 불가 건과 이전 날짜 미완료 건은 로그인 후 채용공고의 **공고 수집 작업 현황**에서 확인합니다.
 
 ### Preview HTTP API 검증
 

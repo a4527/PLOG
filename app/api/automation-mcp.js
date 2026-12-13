@@ -7,6 +7,8 @@ import { ingest } from '../lib/automation-ingestion.js';
 import { readAutomationQueue, readAutomationRun } from '../lib/automation-queries.js';
 import { mcpSettings, verifyMcpBearer } from '../lib/automation-mcp-auth.js';
 
+import { registerWorkflowTools } from '../lib/workflow-tools.js';
+
 const auth = { securitySchemes: [{ type: 'oauth2', scopes: ['openid', 'offline_access'] }] };
 const output = data => ({ structuredContent: data, content: [{ type: 'text', text: JSON.stringify(data) }] });
 const error = text => ({ isError: true, content: [{ type: 'text', text }] });
@@ -62,6 +64,10 @@ export default async function handler(req, res) {
     const result = await readAutomationRun(getAutomationPool(), runId);
     return result ? output(result) : error('Run not found.');
   });
+
+  if (process.env.PLOG_WORKFLOW_ENABLED === 'true') {
+    registerWorkflowTools(server,settings,auth,getAutomationPool,output,error);
+  }
 
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   res.once('close', () => void server.close());

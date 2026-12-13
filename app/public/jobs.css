@@ -244,3 +244,8 @@ dialog::backdrop { background: #28203d77; }
 .deadline-grid button { padding: 3px; min-height: 30px; border-color: transparent; }
 .deadline-grid [aria-current="date"] { border-color: var(--accent); }
 .deadline-grid [aria-pressed="true"] { background: var(--accent); color: white; }
+
+#workflowPanel { margin-bottom: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+#refreshWorkflow { margin-top: 8px; }
+#workflowMetrics { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin-bottom: 0; }
+#workflowMetrics dd { margin: 0; }

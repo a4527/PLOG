@@ -48,4 +48,8 @@ GRANT INSERT (company_id, title, role_name, role_category, location, employment_
 GRANT INSERT (job_id, platform, external_id, source_url, normalized_url, verified_at),
     UPDATE (platform, external_id, verified_at) ON job_sources TO plog_prod_automation;
 
+GRANT SELECT, INSERT ON daily_runs TO plog_prod_automation;
+GRANT SELECT, INSERT, UPDATE ON job_tasks TO plog_prod_automation;
+GRANT SELECT ON v_daily_workflow, v_workflow_backlog, v_workflow_failures TO plog_prod_automation, plog_prod_manager;
+
 COMMIT;

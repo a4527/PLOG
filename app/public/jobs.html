@@ -44,6 +44,12 @@
       <button>로그인</button>
     </form>
   </section>
+  <details id="workflowPanel" hidden>
+    <summary>공고 수집 작업 현황</summary>
+    <button id="refreshWorkflow" type="button">작업 현황 새로고침</button>
+    <p id="workflowMessage" role="status"></p>
+    <dl id="workflowMetrics"></dl>
+  </details>
 <section id="jobList" aria-labelledby="jobsHeading">
   <div class="workspace-heading">
     <h2 id="jobsHeading">전체 공고</h2>

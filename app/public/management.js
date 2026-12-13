@@ -36,6 +36,10 @@
   function signedOut() {
     sessionRevision++;
     data = undefined;
+    el('workflowPanel').hidden = true;
+    el('workflowPanel').open = false;
+    el('workflowMetrics').replaceChildren();
+    el('workflowMessage').textContent = '';
     cellEditor.close();
     jobOptions.custom = [];
     if (editor.open) editor.close();
@@ -54,6 +58,46 @@
     });
     if (!response.ok) throw new Error(String(response.status));
     return response.json();
+  }
+
+  async function showWorkflow() {
+    if (!data || !el('workflowPanel').open) return;
+    const revision = sessionRevision;
+    el('workflowMessage').textContent = '작업 현황을 불러오는 중…';
+    try {
+      const {enabled, summary, backlog, failures} = await api('workflow');
+      if (revision !== sessionRevision) return;
+      const metrics = el('workflowMetrics');
+      metrics.replaceChildren();
+      el('workflowMessage').textContent = !enabled ? '작업 복구 기능이 꺼져 있습니다.'
+        : summary ? '' : '오늘 생성된 작업이 없습니다.';
+      if (!enabled) return;
+      const statuses = {pending:'대기', running:'진행 중', completed:'완료', partial_completed:'일부 완료'};
+      const reasons = {lease_expired:'실행권 만료', source_unavailable:'원문 접근 실패', rate_limited:'요청 제한',
+        timeout:'시간 초과', temporary_failure:'일시 오류', batch_rejected:'저장 검증에서 거절'};
+      const progress = (done, total) => done+' / '+total+'건';
+      const time = value => value ? new Date(value).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}) : '—';
+      const entries = summary ? [
+        ['전체 상태', statuses[summary.status]], ['완료·제외', progress(summary.finished,summary.total)],
+        ['검색 회차', progress(summary.searches_completed,summary.searches_total)],
+        ['신규 후보', progress(summary.candidates_finished,summary.candidates_total)],
+        ['기존 공고', progress(summary.existing_finished,summary.existing_total)],
+        ['저장 결과', '신규 '+summary.inserted+'건 · 수정 '+summary.updated+'건'],
+        ['재시도 대기', summary.retrying+'건'], ['처리 불가', summary.blocked+'건'],
+        ['마지막 활동 (KST)', time(summary.last_activity_at)], ['다음 처리 가능 (KST)', time(summary.next_available_at)],
+      ] : [];
+      entries.push(['이전 날짜 작업', '미완료 '+backlog.unfinished+'건 · 처리 불가 '+backlog.blocked+'건']);
+      for (const failure of failures) entries.push(['실패 원인', (reasons[failure.reason] ?? '처리 오류')+' '+failure.count+'건']);
+      for (const [label,value] of entries) {
+        const term = document.createElement('dt');
+        const description = document.createElement('dd');
+        term.textContent = label;
+        description.textContent = value;
+        metrics.append(term,description);
+      }
+    } catch {
+      if (revision === sessionRevision) el('workflowMessage').textContent = '작업 현황을 불러오지 못했습니다.';
+    }
   }
 
   function errorText(error) {
@@ -413,6 +457,8 @@
     el('signIn').hidden = true;
     el('showLogin').hidden = true;
     el('logout').hidden = false;
+    el('workflowPanel').hidden = false;
+    void showWorkflow();
     document.dispatchEvent(new CustomEvent('applications-changed', {detail:data.applications}));
     renderBoard();
     editorList('stages', 'stage', data.stages);
@@ -480,6 +526,8 @@
       cellEditor.tags({anchor,label,field,value,values,select:saveValue,setColor});
     }
   });
+  el('workflowPanel').addEventListener('toggle',showWorkflow);
+  el('refreshWorkflow').addEventListener('click',showWorkflow);
   el('editor').addEventListener('close', () => {
     if (!editor.open) el('editorBody').replaceChildren();
   });

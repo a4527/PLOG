@@ -208,37 +208,10 @@ async function upsertOne(db, input) {
 }
 
 export async function ingest(db, batch) {
-  const digest = createHash('sha256').update(JSON.stringify(canonical(batch))).digest('hex');
   const client = await db.connect();
   try {
     await client.query('BEGIN');
-    await client.query(jobWriteLock);
-    const prior = (await client.query('SELECT request_sha256, result FROM ingestion_runs WHERE run_id=$1',[batch.runId])).rows[0];
-    if (prior) {
-      await client.query('COMMIT');
-      return prior.request_sha256 === digest ? prior.result : null;
-    }
-
-    const summary = { received:batch.jobs.length,inserted:0,updated:0,unchanged:0,rejected:0 };
-    const errors = [];
-    for (const [index,item] of batch.jobs.entries()) {
-      await client.query('SAVEPOINT job_item');
-      try {
-        summary[await upsertOne(client,item)]++;
-      } catch (error) {
-        const code = error instanceof RejectedJob ? error.code :
-          ['23514','22007','22008'].includes(error.code) ? 'INVALID_JOB_CONDITION' : null;
-        if (!code) throw error;
-        await client.query('ROLLBACK TO SAVEPOINT job_item');
-        summary.rejected++;
-        errors.push({index,code,message:messages[code]});
-      }
-      await client.query('RELEASE SAVEPOINT job_item');
-    }
-    const status = summary.rejected === summary.received ? 'failed' : summary.rejected ? 'partial' : 'succeeded';
-    const result = { success:status !== 'failed',status,runId:batch.runId,summary,errors };
-    await client.query('INSERT INTO ingestion_runs (run_id,request_sha256,result) VALUES ($1,$2,$3)',
-      [batch.runId,digest,JSON.stringify(result)]);
+    const result = await ingestInTransaction(client, batch);
     await client.query('COMMIT');
     return result;
   } catch (error) {
@@ -247,6 +220,37 @@ export async function ingest(db, batch) {
   } finally {
     client.release();
   }
+}
+
+export async function ingestInTransaction(client, batch) {
+  const digest = createHash('sha256').update(JSON.stringify(canonical(batch))).digest('hex');
+  await client.query(jobWriteLock);
+  const prior = (await client.query('SELECT request_sha256, result FROM ingestion_runs WHERE run_id=$1',[batch.runId])).rows[0];
+  if (prior) {
+    return prior.request_sha256 === digest ? prior.result : null;
+  }
+
+  const summary = { received:batch.jobs.length,inserted:0,updated:0,unchanged:0,rejected:0 };
+  const errors = [];
+  for (const [index,item] of batch.jobs.entries()) {
+    await client.query('SAVEPOINT job_item');
+    try {
+      summary[await upsertOne(client,item)]++;
+    } catch (error) {
+      const code = error instanceof RejectedJob ? error.code :
+        ['23514','22007','22008'].includes(error.code) ? 'INVALID_JOB_CONDITION' : null;
+      if (!code) throw error;
+      await client.query('ROLLBACK TO SAVEPOINT job_item');
+      summary.rejected++;
+      errors.push({index,code,message:messages[code]});
+    }
+    await client.query('RELEASE SAVEPOINT job_item');
+  }
+  const status = summary.rejected === summary.received ? 'failed' : summary.rejected ? 'partial' : 'succeeded';
+  const result = { success:status !== 'failed',status,runId:batch.runId,summary,errors };
+  await client.query('INSERT INTO ingestion_runs (run_id,request_sha256,result) VALUES ($1,$2,$3)',
+    [batch.runId,digest,JSON.stringify(result)]);
+  return result;
 }
 
 export async function closeExpired(db) {

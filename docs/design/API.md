@@ -77,3 +77,16 @@
 ```
 
 [OpenAPI 스키마](automation-openapi.yaml) · [예약 작업 연결 절차](../RUNBOOK.md#예약-작업-연결)
+
+### 예약 작업 복구 도구
+
+`PLOG_WORKFLOW_ENABLED=true`에서 기존 OAuth 경로로 제공한다. 편집에는 기존 MCP 쓰기 설정도 필요하다.
+
+| 도구 | 입력과 결과 |
+| --- | --- |
+| `get_daily_run_status` | 입력 없이 당일 상태와 이전 날짜 미완료 집계를 조회한다. |
+| `claim_job_task` | 입력 없이 당일 작업을 필요시 초기화하고 실행 가능한 작업 하나와 실행권을 반환한다. 작업이 없으면 `task: null`이다. |
+| `checkpoint_job_task` | `taskId`, `leaseToken`, `checkpoint`를 받는다. `search`는 후보 URL을 기록한다. `finish_search`는 마지막 후보와 근거를 저장하고 검색을 끝낸다. `retry`는 오류 코드와 재시도를 기록하고 `skip`은 제외 사유와 근거를 기록한다. `prepare`는 검증된 공고 한 건과 백엔드 발급 `runId`를 고정한다. |
+| `persist_job_task` | `taskId`와 `leaseToken`으로 고정 요청을 저장한다. 작업 처리와 기존 `ingestion_runs` 결과가 한 트랜잭션에 기록된다. 응답을 놓치면 `get_job_batch_result`를 사용한다. |
+
+관리자 전용 `GET /api/manage/workflow`는 당일 진행 건수, 이전 날짜 미완료 건수와 실패 사유별 집계를 반환한다. 후보 URL이나 배치 본문은 포함하지 않는다.
