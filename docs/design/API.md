@@ -16,18 +16,18 @@
 
 ## 공고 자동화
 
-자동화 호출에는 `Authorization: Bearer <AUTOMATION_API_KEY>`를 사용한다. 자동화 DB 역할은 공고·분류·출처와 수신 이력만 읽거나 쓸 수 있다. 대시보드 조회와 관리자 세션에는 각각 별도 역할을 사용한다.
+HTTP 자동화 API에는 `Authorization: Bearer <AUTOMATION_API_KEY>`를 사용한다. HTTP API와 [MCP](#chatgpt용-mcp)는 공고·분류·출처와 수신 이력에만 접근하는 자동화 DB 역할을 공유한다.
 
 | 메서드·경로 | 동작 |
 |---|---|
 | `GET /api/automation/jobs` | 재검증 후보를 ID 순으로 반환한다. `status`, `verifiedBefore`, `after`, `limit`을 지원한다. 다음 페이지는 `nextCursor`를 `after`로 보낸다. |
 | `POST /api/automation/jobs/upsert` | 최대 50건을 처리한다. 성공과 부분 실패는 200, 전건 실패는 422, 동일 실행 ID에 다른 요청은 409다. |
 | `POST /api/automation/jobs/close-expired` | 한국시간 기준 마감된 공고를 처리하고 건수를 반환한다. 날짜만 있는 공고는 그날 종료 뒤에 처리한다. |
-| `GET /api/automation/runs/{runId}` | 해당 실행에 기록된 요약 및 항목별 오류를 반환한다. |
+| `GET /api/automation/runs/{runId}` | 해당 실행에 기록된 요약 및 항목별 오류를 반환한다. 기록이 없으면 404를 반환한다. |
 
 등록 시 기업명·제목·유효한 HTTP(S) 출처가 필요하다. 수정은 `jobId` 또는 일치하는 출처를 사용한다. 같은 출처가 여러 행과 일치하면 확인된 `jobId`가 필요하다. 별도 모집 회차를 알고 있는 경우 `recruitmentRound`를 사용한다. 정확한 마감 시각은 UTC 오프셋을 포함하고, 날짜만 확인한 경우에는 `YYYY-MM-DD`를 보낸다. 원문 검증 상태를 `verified`로 보낼 때 적어도 한 출처의 `verifiedAt`이 필요하다.
 
-부분 수정에서 누락·NULL·빈 배열은 기존 값을 유지한다. 추가 태그를 합치며 같은 역량은 필수 > 우대 > 기타를 유지한다. 기존 검증 시각보다 오래된 증거가 포함된 수정은 `unchanged`로 반환한다. 항목 검증 실패는 해당 항목만 롤백한다.
+부분 수정에서 누락·NULL·빈 배열은 기존 값을 유지한다. 추가 태그를 합치며 같은 역량은 필수 > 우대 > 기타를 유지한다. 기존 검증 시각보다 오래된 증거가 포함된 수정은 `unchanged`로 반환한다. 배치 수신 단계에서 거절된 항목은 개별 롤백한다.
 
 네트워크 오류로 결과를 받지 못했으면 같은 `runId`로 상태를 먼저 조회한다. 기록이 없으면 같은 요청을 다시 보낸다. 처리된 배치에서 실패 항목을 수정했으면 해당 항목만 새 `runId`로 보낸다.
 
@@ -76,7 +76,20 @@
 }
 ```
 
-[OpenAPI 스키마](automation-openapi.yaml) · [예약 작업 연결 절차](../RUNBOOK.md#예약-작업-연결)
+[HTTP API의 OpenAPI 스키마](automation-openapi.yaml) · [예약 작업 연결 절차](../RUNBOOK.md#예약-작업-연결)
+
+## ChatGPT용 MCP
+
+`/mcp`는 세션 없는 Streamable HTTP의 `POST` 요청을 받는다. `GET /.well-known/oauth-protected-resource/mcp`는 리소스 URL, Neon Auth 발급자, OAuth 범위(`openid`, `offline_access`)를 공개한다. 연결 화면은 `/auth/sign-in`과 `/auth/consent`에서 제공한다.
+
+도구 호출에는 OAuth Bearer 액세스 토큰을 보낸다. Vercel 함수는 발급자의 공개 키로 EdDSA 서명을 검증하고, 발급자·`/mcp` 리소스·허용 계정·만료·`openid` 범위를 확인한다. 인증 실패는 401을 반환한다.
+
+| 도구 | 입력과 결과 |
+|---|---|
+| `list_jobs` | HTTP 목록과 같은 필터를 받는다. `limit`은 문자열로 전달하고, 반환된 `nextCursor`를 다음 `after`에 넣는다. |
+| `upsert_job_batch` | `schemaVersion: "1.0"`, `runId`, 공고 1~50건을 받는다. MCP 입력 검증은 배치 전체와 각 공고 필드의 형식을 검사한다. 저장 단계의 결과는 HTTP 배치와 같은 `summary`와 `errors`를 반환한다. 쓰기 기능이 꺼져 있거나 같은 실행 ID에 다른 요청이 들어오면 도구 오류를 반환한다. |
+| `get_job_batch_result` | `runId`로 저장된 배치 결과를 반환한다. 기록이 없으면 도구 오류를 반환한다. |
+
 
 ### 예약 작업 복구 도구
 
