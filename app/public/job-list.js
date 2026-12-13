@@ -159,7 +159,9 @@
     error.hidden = true;
     status.textContent = '공고를 불러오는 중…';
     try {
-      const response = await fetch('/api/jobs?'+params, { cache:'no-store', signal:current.signal });
+      const response = await fetchWithRetry('/api/jobs?'+params, { cache:'no-store', signal:current.signal }, {
+        onRetry: () => { status.textContent = '데이터베이스를 깨우는 중입니다. 잠시만 기다려 주세요…'; },
+      });
       if (!response.ok) throw new Error('공고 목록을 불러오지 못했습니다.');
       const data = await response.json();
       if (current.signal.aborted) return;

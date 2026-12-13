@@ -27,7 +27,7 @@
 <section class="card full"><h2>기업이 요구하는 기술 역량</h2><div class="skill-layout"><div class="skill-panel"><h3>기술 분야별 공고 빈도</h3><div class="plot skill-donut"><canvas id="skillGroups"></canvas></div><div id="skillLegend" class="skill-legend"></div><p class="tiny">한 공고가 여러 분야에 포함될 수 있으며, 같은 분야 안에서는 1건으로 집계</p></div><div class="skill-panel"><div class="skill-header"><h3 id="skillGroupTitle">분야별 세부 기술</h3><div class="controls"><label for="skillFilter" class="muted">표시</label><select id="skillFilter"><option value="all">필수 + 우대 + 기타</option><option value="required">필수만</option><option value="preferred">우대만</option><option value="mentioned">기타만</option></select></div></div><div class="plot skill-details"><canvas id="skills"></canvas></div><p class="tiny" id="skillDetailNote"></p></div></div><p class="tiny" id="skillCoverage">원문 검증 공고 기준 · 같은 기술은 공고당 필수 &gt; 우대 &gt; 기타 순으로 중복 제거</p></section>
 <section class="card full"><h2>기업이 원하는 인재상</h2><div class="plot"><canvas id="traits"></canvas></div><p class="tiny" id="traitCoverage">협업 · 주도성 · 문제 해결 · 커뮤니케이션 등 공고 원문에서 확인한 인재상 키워드</p></section>
 </div>
-<p class="muted" id="updated"></p></main><script>
+<p class="muted" id="updated"></p></main><script src="/fetch-retry.js"></script><script>
 const el=id=>document.getElementById(id);let model,charts={},selectedSkillGroup=null,analysisRequest;
 const skillPalette=['#6849b7','#479579','#d39b57','#9b78c5','#c77990','#7396c4','#78a998','#c4b39b','#9caac3','#bdc5cf'];
 function chart(id,type,labels,sets,opts={}){charts[id]?.destroy();charts[id]=new Chart(el(id),{type,data:{labels,datasets:sets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:sets.length>1,position:'bottom'}},...opts}})}
@@ -75,11 +75,12 @@ async function load() {
   el('error').hidden = true;
   try {
     const query = new URLSearchParams({scope:el('analysisScope').value});
-    const response = await fetch('/api/dashboard?'+query,{cache:'no-store',signal:request.signal});
+    const response = await fetchWithRetry('/api/dashboard?'+query,{cache:'no-store',signal:request.signal},{onRetry:()=>{el('error').textContent='데이터베이스를 깨우는 중입니다. 잠시만 기다려 주세요.';el('error').hidden=false;}});
     if(!response.ok) throw new Error('채용시장 분석을 불러오지 못했습니다.');
     const data = await response.json();
     if (request.signal.aborted) return;
     model = data;
+    el('error').hidden = true;
     render();
   } catch(error) {
     if (request.signal.aborted) return;
