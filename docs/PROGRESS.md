@@ -4,6 +4,8 @@
 
 ## 다음 세션 시작점
 
+- 운영 관리자 역할의 `applications.legacy_properties` 쓰기 권한을 확인했다. 현재 해당 열의 INSERT·UPDATE 권한이 없어 Drive 링크 저장 경로를 운영에서 확인하기 전에 권한을 보완해야 한다. 참고 SQL은 [초기 역할 설정](RUNBOOK.md#neon-초기-설정)에 있다.
+
 - `feature/recruitment-table-controls`의 열 필터·개인 상태 선택·지원 보드 개편을 검토한다.
 
 - 채용공고 화면 개편은 `feature/recruitment-workspace`에서 검증한다. 운영 배포 후 공개 목록과 세션 기반 지원·일정 보기를 확인한다.

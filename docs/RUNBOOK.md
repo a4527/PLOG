@@ -1,15 +1,31 @@
 # 운영 절차
 
+## Neon 초기 설정
+
+1. Neon에서 PLOG에 사용할 프로젝트와 DB를 만듭니다. 소유자 역할의 직접 연결에서 [DB SQL](../app/db/)의 `001_initial.sql`, `002_management_sessions.sql`, `003_automation_round.sql`, `004_workspace_editors.sql`을 번호순으로 적용합니다. 새 DB에서는 샘플 공고 없이 시작할 수 있습니다. 기존 Notion 기록을 가져오려면 [이관 절차](#notion-데이터-이관)를 따릅니다.
+2. 같은 연결에서 [setup-roles.sql](../app/db/setup-roles.sql)을 실행해 `plog_prod_reader`, `plog_prod_manager`, `plog_prod_automation` 역할과 권한을 설정합니다. 연결 암호는 대화형 `psql`의 `\password <역할명>`으로 각각 지정합니다.
+3. Neon의 **Connect**에서 해당 브랜치, DB, 역할을 하나씩 선택하고 **Pooling**을 켠 앱용 연결 문자열을 준비합니다. 아래 Vercel 환경 변수 표에 맞춰 역할별 주소를 입력합니다. [Neon 연결 방법](https://neon.com/docs/connect/connect-from-any-app)
+
+Preview를 연결할 경우에는 별도 개발 브랜치와 별도 시크릿을 사용합니다. `plog_preview_*` 역할명을 사용한다면 적용 전에 역할 설정 SQL의 `plog_prod_*` 이름을 대응하는 `plog_preview_*` 이름으로 바꿉니다.
+
 ## Vercel 배포
 
-1. Vercel 프로젝트의 **Settings → Build and Deployment**에서 **Other** 프리셋을 유지하고 **Root Directory**를 `app`으로 설정합니다. 이 설정은 다음 배포부터 적용됩니다. [Vercel 빌드 설정](https://vercel.com/docs/builds/configure-a-build#root-directory)
-2. 연결할 Neon 브랜치에 `app/db/001_initial.sql`, `app/db/002_management_sessions.sql`, `app/db/003_automation_round.sql`, `app/db/004_workspace_editors.sql`을 순서대로 적용합니다. 기존 Notion 데이터의 이관은 [Notion 데이터 이관](#notion-데이터-이관)을 따릅니다.
-3. 해당 환경의 서버 변수 `DATABASE_URL`에 Neon의 조회 전용 pooled 주소를 설정합니다. 개인 관리에는 `MANAGEMENT_DATABASE_URL`과 `DASHBOARD_PASSWORD`, 공고 자동화에는 `AUTOMATION_DATABASE_URL`과 `AUTOMATION_API_KEY`를 사용합니다. Preview는 개발 브랜치와 별도 시크릿을 사용합니다.
-4. 배포 후 `/api/health`의 200 응답과 대시보드의 공고 목록·분석 차트를 확인합니다.
+1. Vercel에서 **New Project**를 선택하고 GitHub 포크를 가져옵니다. **Framework Preset**은 **Other**, **Root Directory**는 `app`, 운영 브랜치는 `main`으로 설정합니다. 빌드 명령은 [app/vercel.json](../app/vercel.json)의 `npm run build`를 사용합니다. [Vercel GitHub 연동](https://vercel.com/docs/git/vercel-for-github) · [빌드 설정](https://vercel.com/docs/builds/configure-a-build)
+2. **Environment Variables**에 해당 환경 값을 등록합니다.
 
-기존 DB에는 편집 기능을 배포하기 전에 `004_workspace_editors.sql`만 먼저 적용합니다. 역할이 이미 생성되어 있으면 마이그레이션이 `plog_preview_manager` 또는 `plog_prod_manager`에 옵션·수동 값 테이블의 권한을 부여합니다. 역할을 나중에 만들었으면 같은 SQL을 다시 적용합니다. 배포 후 공개 공고 목록과 관리자 셀 편집을 확인합니다.
+   | 변수 | 값 |
+   | --- | --- |
+   | `DATABASE_URL` | 공개 조회 역할의 pooled 연결 주소 |
+   | `MANAGEMENT_DATABASE_URL` | 관리자 역할의 pooled 연결 주소 |
+   | `DASHBOARD_PASSWORD` | `/jobs`의 관리자 비밀번호 |
+   | `AUTOMATION_DATABASE_URL` | 공고 자동화 역할의 pooled 연결 주소 |
+   | `AUTOMATION_API_KEY` | [HTTP 자동화](design/API.md#공고-자동화) 또는 JSON 중계에 쓸 Bearer 키 |
 
-운영 프로젝트 `career-dashboard`는 `a4527/PLOG`의 `main`을 배포한다. 소스를 교체할 때는 운영 도메인을 유지하고 배포 커밋과 별칭을 대조한다. 대시보드, 공고 목록, 관리자 인증 경계, 자동화 인증과 Notion 임베드를 확인한다. [전환 진행 현황](PROGRESS.md#남은-작업)
+3. 배포 후 `/api/health`의 200 응답, 대시보드와 공고 목록, `/jobs`의 관리자 로그인을 확인합니다. 환경 변수 변경은 재배포로 반영합니다. [Vercel 환경 변수 관리](https://vercel.com/docs/environment-variables/managing-environment-variables)
+
+기존 DB 업데이트에서는 아직 적용하지 않은 번호가 붙은 SQL을 새 앱 배포 전에 적용합니다. 역할이 이미 생성되어 있으면 `004_workspace_editors.sql`이 `plog_preview_manager` 또는 `plog_prod_manager`에 옵션·수동 값 테이블 권한을 부여합니다. 역할을 나중에 만들었으면 [역할 설정](#neon-초기-설정)을 따릅니다.
+
+운영 프로젝트 `career-dashboard`는 `a4527/PLOG`의 `main`을 배포합니다. 소스를 교체할 때는 기존 운영 도메인을 유지하고 배포 커밋과 도메인 별칭을 대조합니다. 분석 차트, 관리자 인증, 자동화 인증과 Notion 임베드를 확인합니다. [전환 진행 현황](PROGRESS.md#남은-작업)
 
 ## 로컬 시크릿
 
@@ -29,25 +45,26 @@ node app/scripts/prepare-notion-import.mjs /private/snapshot.json /private/impor
 
 ## 예약 작업 연결
 
-기존 작업 `맞춤 클라우드 채용 분석`은 Asia/Seoul 기준으로 실행된다. 새 연결을 검증할 때까지 기존 작업을 유지한다. [현재 검증 상태](PROGRESS.md#현재-상태)
+1. 아래 [ChatGPT용 PLOG MCP](#chatgpt용-plog-mcp)를 설정한 후, 일반 ChatGPT 대화에서 PLOG 앱의 공고 조회를 한 번 실행합니다.
+2. [새 설치용 프롬프트](operations/gpt-scheduled-task-prompt.md#새-설치용-템플릿)를 복사해 실행 시간, 시간대, 지역, 직무를 바꾸고 예약 작업을 생성합니다. 예약 작업에서 PLOG 도구를 사용할 수 있는지 첫 실행으로 확인합니다.
+3. 기존 공고가 있으면 공고 ID만 담은 배치로 변경 없음 1건을 확인할 수 있습니다. 빈 DB라면 이 확인을 건너뛰고 원문을 검증한 첫 실제 배치의 결과를 재조회합니다. 예약 실행 결과에 기록된 `runId`를 PLOG 저장 결과와 대조합니다.
+4. 커스텀 앱 연결이나 예약 실행 도구를 사용할 수 없는 계정·워크스페이스에서는 [JSON 중계](#중계-경로)를 사용합니다. [ChatGPT 커스텀 MCP 앱 연결](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) · [ChatGPT 예약 작업](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt)
 
-기존 작업은 이미 승인된 PLOG 연결을 사용할 수 있을 때만 운영 공고 조회를 한 번 시도하고 결과를 보고한다. 저장 경로는 Preview에서 인증과 재전송까지 검증했다. [계약 검증 기록](worklogs/2026-12-12.md#예약-작업-자동화-계약-검증)
+기존 운영 작업은 `맞춤 클라우드 채용 분석`이며 Asia/Seoul 기준으로 실행됩니다. 기존 연결을 유지보수할 때는 [현재 검증 상태](PROGRESS.md#현재-상태)와 [운영용 프롬프트](operations/gpt-scheduled-task-prompt.md)를 확인합니다.
 
-### 직접 연결 검증
+### Preview HTTP API 검증
 
-1. 예약 실행에서 접근 가능한 HTTP 또는 MCP 도구를 확인한다. 도구의 시크릿 저장소에 별도의 Preview 자동화 토큰을 넣는다.
-2. 기존 작업 변경 전에 검증 실행에서 Preview의 `GET /api/automation/jobs?limit=1`을 호출한다. Vercel 배포 보호와 자동화 Bearer 인증을 각각 통과해야 한다.
-3. 서면으로 확인된 실제 공고를 대상으로 변경 없는 기존 필드를 전달하고, 처리 결과 및 같은 `runId` 재전송 결과를 확인한다. 예시 가짜 공고는 로컬 시험 DB에서만 사용한다.
-4. 예약 실행 자체에서 결과를 확인한 후 [교체용 프롬프트](operations/gpt-scheduled-task-prompt.md)를 적용한다. 실제 호출 수단이 확인될 때까지 예전 작업을 유지한다.
+1. Preview 자동화 API 키와 Vercel 배포 보호에 필요한 인증을 실행 도구의 시크릿 저장소에 설정한다.
+2. Preview의 `GET /api/automation/jobs?limit=1`로 공고 ID를 가져온다. Vercel 배포 보호와 자동화 Bearer 인증을 각각 통과해야 한다.
+3. 해당 ID만 포함한 항목 한 건을 `POST /api/automation/jobs/upsert`로 보내고 `GET /api/automation/runs/{runId}`로 변경 없음 1건을 확인한다. 같은 요청을 같은 `runId`로 재전송해 집계가 일치하는지 확인한다. 예시 공고는 로컬 시험 DB에서만 사용한다.
 
 ### ChatGPT용 PLOG MCP
 
-- ChatGPT에는 운영 주소의 `/mcp`를 Streamable HTTP와 OAuth로 연결한다. MCP는 공고 후보 조회, 배치 저장, 실행 결과 조회를 제공한다.
-- OAuth 발급자는 공고·지원 데이터와 분리된 Neon Auth 프로젝트다. 배포에는 `PLOG_MCP_AUTH_ISSUER`, `PLOG_MCP_RESOURCE`, `PLOG_MCP_USER_ID`를 지정한다. 허용된 계정과 일치하는 OAuth 토큰만 공고 도구를 호출할 수 있다.
-- 처음 연결할 때 `/auth/setup`에서 이메일 로그인으로 연결 ID를 확인한다. 운영자 등록 후 `/auth/setup`은 닫히고, OAuth 관리 화면에서 새 계정 생성을 끈다.
-- `PLOG_MCP_WRITES_ENABLED=true`는 인증된 조회가 확인된 배포에 설정한다. 환경 변수 변경은 새 배포에 적용된다. 예약 작업은 인증된 쓰기 호출이 확인된 뒤 전환한다.
-
-커스텀 GPT의 Actions는 별도의 GPT 실행 방식이다. ChatGPT 예약 작업 문서에는 GPTs가 지원되지 않는다고 명시돼 있다. [ChatGPT 예약 작업 문서](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt)
+1. 앱 DB와 분리된 Neon 프로젝트에서 **Neon Auth**를 활성화합니다. Vercel 운영 origin을 신뢰 도메인에 추가하고 이메일 매직 링크를 켭니다. OAuth Provider를 켜고 로그인 페이지를 `<운영 주소>/auth/sign-in`, 동의 페이지를 `<운영 주소>/auth/consent`, 보호 리소스를 `<운영 주소>/mcp`로 설정합니다. ChatGPT의 앱 설정에서 Client ID Metadata Documents(CIMD)를 사용한다면 Neon OAuth Provider에서도 해당 기능을 허용합니다. [Neon OAuth Provider CLI 문서](https://neon.com/docs/cli/neon-auth) · [ChatGPT MCP의 OAuth 등록 방식](https://developers.openai.com/plugins/build/auth)
+2. Vercel의 운영 환경에 `PLOG_MCP_AUTH_ISSUER`에는 Neon Auth 발급자 URL을 끝 슬래시 없이, `PLOG_MCP_RESOURCE`에는 보호 리소스와 동일한 전체 `/mcp` URL을 설정합니다. 이 단계에서는 `PLOG_MCP_USER_ID`를 비워 두고 재배포합니다.
+3. `<운영 주소>/auth/setup`에서 사용할 이메일로 로그인해 연결 ID를 확인합니다. Vercel에 그 값을 `PLOG_MCP_USER_ID`로 등록하고 재배포합니다. 연결 ID가 설정되면 초기 설정 페이지가 닫힙니다. 운영자 계정 설정이 끝나면 Neon Auth에서 새 계정 생성을 끕니다.
+4. ChatGPT 웹의 **워크스페이스 설정 → 앱**에서 커스텀 MCP 앱을 만듭니다. 커스텀 MCP의 쓰기 지원은 Business 및 Enterprise/Edu 워크스페이스 설정과 권한을 확인합니다. 앱 이름을 **PLOG**, 전송 방식을 **Streamable HTTP**, 서버 URL을 운영 주소의 `/mcp`, 인증을 **OAuth**로 설정합니다. 앱을 연결하고 방금 등록한 계정으로 로그인·동의합니다. 앱 생성·게시 가능 여부는 워크스페이스 설정에 따릅니다.
+5. ChatGPT의 일반 대화에서 연결한 앱의 `list_jobs`를 호출하고, 조회가 확인되면 운영의 `PLOG_MCP_WRITES_ENABLED=true`를 설정한 후 재배포합니다. `upsert_job_batch`로 저장한 결과는 `get_job_batch_result`로 다시 확인합니다. [MCP 도구 계약](design/API.md#chatgpt용-mcp)
 
 ### 중계 경로
 
