@@ -9,7 +9,7 @@
 | [서비스 로직](../app/lib/) | 입력 검증, 인증, 공고 집계·수신 및 개인 기록 처리 |
 | [Neon PostgreSQL](design/DATA.md) | 공고, 분류, 지원·전형, 관리 세션과 자동화 실행 기록 저장 |
 
-[서비스 아키텍처 다이어그램](design/plog-architecture.svg)
+![PLOG 운영 배치도](design/plog-architecture.svg)
 
 ## 핵심 흐름
 
@@ -30,6 +30,7 @@
 
 ## 상세 문서
 
+- [배포·데이터 접근·OAuth·예약 수집 흐름도](design/plog-service-flow.svg)
 - [API 계약](design/API.md)
 - [데이터 모델과 접근 경계](design/DATA.md)
 - [기술 결정 기록](DECISIONS.md)

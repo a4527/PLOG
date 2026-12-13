@@ -56,7 +56,7 @@ node app/scripts/prepare-notion-import.mjs /private/snapshot.json /private/impor
 
 1. 개발 DB에 [005_automation_workflow.sql](../app/db/005_automation_workflow.sql)을 적용합니다. 마이그레이션이 자동화 역할에 큐 접근 권한을, 관리자에게는 집계 뷰 조회 권한만 부여합니다.
 2. `PLOG_WORKFLOW_ENABLED=true`로 개발 배포를 다시 만들고 ChatGPT 앱의 도구 목록을 새로고침합니다. 기존 `PLOG_MCP_WRITES_ENABLED` 설정도 사용합니다. 예약 모드로 전환하기 전에 개발 연결에서 후보 기록, 실행권 만료 후 복구, 저장 결과 재조회를 확인합니다.
-3. 운영에는 DB 마이그레이션을 먼저 적용합니다. 새 배포에서 관리자 현황과 MCP 도구를 확인한 뒤 기존 예약 한 개의 프롬프트를 [복구 모드 템플릿](operations/gpt-scheduled-task-prompt.md#중단-복구-모드)으로 바꿉니다. 예약은 Asia/Seoul 기준 시간별 실행을 사용하고, 검색 회차는 08:00·13:00·19:00에 열립니다. 19시 이후 처리할 다음 실행도 확보합니다.
+3. 운영에는 DB 마이그레이션을 먼저 적용합니다. 새 배포에서 관리자 현황과 MCP 도구를 확인한 뒤 기존 예약 한 개의 프롬프트를 [복구 모드 템플릿](operations/gpt-scheduled-task-prompt.md#중단-복구-모드)으로 바꿉니다. 예약은 Asia/Seoul 기준 시간별 실행을 사용합니다. PLOG 운영에서는 08:50~21:50에 매시간 50분에 실행하고 검색 회차는 08:00·13:00·19:00에 열립니다. 19시 이후 처리할 다음 실행도 확보합니다.
 4. 일시 중지할 때는 예약을 멈추거나 플래그를 끄고 재배포합니다. 작업 이력은 유지됩니다. 처리 불가 건과 이전 날짜 미완료 건은 로그인 후 채용공고의 **공고 수집 작업 현황**에서 확인합니다.
 
 ### Preview HTTP API 검증

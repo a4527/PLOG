@@ -45,8 +45,10 @@ upsert_job_batch, get_job_batch_result만 사용해. 개인 지원 기록에는 
 
 ```text
 Asia/Seoul 기준 PLOG 클라우드 채용 공고 수집 작업을 이어서 처리해.
-먼저 get_daily_run_status를 확인하고 claim_job_task로 한 번에 하나만 가져와.
-이번 실행에서 최대 8개까지만 확보하고, task가 null이면 종료해.
+먼저 get_daily_run_status로 상태를 읽어. 오늘 summary가 completed라면 새 작업을 확보하거나 완료 알림을 보내지 말고 종료해.
+summary가 null이면 오늘 복구 작업이 아직 초기화되지 않은 상태야. 복구 모드 전의 같은 날 배치 저장이나 대화 보고를 새 큐의 완료로 간주하지 말고, claim_job_task를 호출해 당일 작업을 초기화해.
+새 복구 도구를 사용할 수 없거나 호출이 실패하면 막힌 도구와 이유를 보고해. 저장 경로를 우회하거나 완료로 보고하지 마.
+한 번에 하나씩, 이번 실행에서 최대 8개까지만 확보해. claim_job_task의 task가 null이면 새 작업 확보를 멈추고 마지막 상태만 확인해.
 
 search는 해당 회차의 서울·수도권 신입·주니어 Cloud Engineer, DevOps, SA, SRE
 공고를 검색해. 발견한 URL은 즉시 checkpoint_job_task의 action=search로 기록하고,

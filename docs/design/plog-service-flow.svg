@@ -1,0 +1,208 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1570" viewBox="0 0 1560 1570" role="img" aria-labelledby="title desc" xml:lang="ko">
+<title id="title">PLOG 서비스 연결과 실행 흐름</title>
+<desc id="desc">GitHub와 Vercel의 자동 배포, 사용자와 Vercel 및 Neon의 데이터 경로, ChatGPT 사용자 인증과 Neon Auth, 예약 작업의 채용 원문 검증 및 중단 복구 흐름을 보여준다.</desc>
+<defs>
+<marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#526983"/></marker>
+<symbol id="git" viewBox="0 0 32 32"><path d="M8 8v16m16-16v4a9 9 0 0 1-9 9H8"/><circle cx="8" cy="6" r="3"/><circle cx="8" cy="26" r="3"/><circle cx="24" cy="6" r="3"/></symbol>
+<symbol id="browser" viewBox="0 0 32 32"><rect x="4" y="6" width="24" height="20" rx="2"/><path d="M4 12h24m-18 6h6m-6 4h12"/></symbol>
+<symbol id="drive" viewBox="0 0 32 32"><path d="M11 5h10l9 16-5 6H7l-5-6zm0 0 9 16M2 21h28M21 5 7 27"/></symbol>
+<symbol id="calendar" viewBox="0 0 32 32"><rect x="5" y="7" width="22" height="21" rx="3"/><path d="M5 14h22M11 4v6m10-6v6m-11 12 4 4 8-8"/></symbol>
+<symbol id="web" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12"/><ellipse cx="16" cy="16" rx="5" ry="12"/><path d="M4 16h24"/></symbol>
+<symbol id="triangle" viewBox="0 0 32 32"><path d="M16 5 30 28H2Z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="functions" viewBox="0 0 32 32"><path d="m10 8-8 8 8 8m12-16 8 8-8 8m-3-19-6 22"/></symbol>
+<symbol id="db" viewBox="0 0 32 32"><ellipse cx="16" cy="7" rx="11" ry="4"/><path d="M5 7v17c0 6 22 6 22 0V7M5 15c0 6 22 6 22 0"/></symbol>
+<symbol id="lock" viewBox="0 0 32 32"><rect x="6" y="14" width="20" height="14" rx="3"/><path d="M10 14V9a6 6 0 0 1 12 0v5m-6 5v4"/></symbol>
+<style>
+text{font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR",system-ui,sans-serif;fill:#17283e}
+.title{font-size:39px;font-weight:800;letter-spacing:-1px}.subtitle{font-size:16px;fill:#526783}
+.section{font-size:23px;font-weight:780}.card-title{font-size:17px;font-weight:750}.detail{font-size:14px;fill:#4b607c}
+.code{font:13px ui-monospace,Consolas,monospace;fill:#325679}
+.note{font-size:13px;fill:#536d85}.icon{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.flow{stroke:#526983;stroke-width:1.5;fill:none;marker-end:url(#arrow)}
+</style>
+</defs>
+<rect width="1560" height="1570" fill="#f2f5f9"/>
+
+<text x="46" y="67" class="title">PLOG 서비스 연결과 실행 흐름</text>
+<text x="48" y="99" class="subtitle">운영 환경 · 배포, 데이터 접근, OAuth 인증, 예약 수집과 실패 복구</text>
+<rect x="45" y="125" width="1470" height="253" rx="18" fill="#fff" stroke="#d7e3ed"/>
+<text x="68" y="164" class="section">GitHub → Vercel 배포</text>
+<rect x="68" y="183" width="322" height="132" rx="12" fill="#f9fbfe" stroke="#dce6f0"/>
+<rect x="82" y="197" width="31" height="31" rx="6" fill="#46546b" stroke="none"/>
+<use href="#git" x="89" y="204" width="17" height="17" class="icon" color="#fff"/>
+<text x="122" y="218" class="card-title">GitHub 저장소</text>
+<text x="83" y="244" class="code">a4527/PLOG · main</text>
+<text x="83" y="266" class="detail">main에 새 커밋 푸시</text>
+<rect x="434" y="183" width="322" height="132" rx="12" fill="#f9fbfe" stroke="#dce6f0"/>
+<rect x="448" y="197" width="31" height="31" rx="6" fill="#46546b" stroke="none"/>
+<use href="#git" x="455" y="204" width="17" height="17" class="icon" color="#fff"/>
+<text x="488" y="218" class="card-title">Vercel GitHub App</text>
+<text x="449" y="244" class="detail">저장소 설치 권한으로 소스에 접근</text>
+<text x="449" y="266" class="detail">push 이벤트로 배포 시작</text>
+<rect x="800" y="183" width="322" height="132" rx="12" fill="#f9fbfe" stroke="#dce6f0"/>
+<rect x="814" y="197" width="31" height="31" rx="6" fill="#152638" stroke="none"/>
+<use href="#triangle" x="821" y="204" width="17" height="17" class="icon" color="#fff"/>
+<text x="854" y="218" class="card-title">Vercel 빌드</text>
+<text x="815" y="244" class="code">career-dashboard · app/</text>
+<text x="815" y="266" class="code">npm run build</text>
+<rect x="1166" y="183" width="322" height="132" rx="12" fill="#f9fbfe" stroke="#dce6f0"/>
+<rect x="1180" y="197" width="31" height="31" rx="6" fill="#406a9f" stroke="none"/>
+<use href="#browser" x="1187" y="204" width="17" height="17" class="icon" color="#fff"/>
+<text x="1220" y="218" class="card-title">운영 도메인</text>
+<text x="1181" y="244" class="detail">빌드가 성공하면 운영 배포 연결</text>
+<text x="1181" y="266" class="detail">웹 화면과 Node.js Functions 제공</text>
+<path class="flow" d="M393 248L430 248"/>
+<path class="flow" d="M759 248L796 248"/>
+<path class="flow" d="M1125 248L1162 248"/>
+<text x="68" y="341" class="note">GitHub App 설치 토큰은 저장소 접근 자격 증명이다. PLOG의 Vercel 연동에는 애플리케이션용 GitHub 토큰을 따로 설정하지 않는다.</text>
+<text x="68" y="362" class="note">DB 스키마 변경이 필요한 릴리스는 Neon 마이그레이션을 먼저 적용하고 Vercel을 배포한다.</text>
+<rect x="45" y="395" width="1470" height="315" rx="18" fill="#fff" stroke="#d7e3ed"/>
+<text x="68" y="434" class="section">사용자 → Vercel → Neon 데이터 접근</text>
+<rect x="68" y="449" width="448" height="105" rx="12" fill="#f9fbfe" stroke="#dce6f0"/>
+<rect x="82" y="463" width="31" height="31" rx="6" fill="#406a9f" stroke="none"/>
+<use href="#browser" x="89" y="470" width="17" height="17" class="icon" color="#fff"/>
+<text x="122" y="484" class="card-title">공개 조회</text>
+<text x="83" y="510" class="detail">브라우저 또는 Notion의 공개 대시보드</text>
+<text x="83" y="532" class="code">/ · /api/dashboard · /api/jobs</text>
+<rect x="554" y="449" width="448" height="105" rx="12" fill="#f9fbfe" stroke="#dce6f0"/>
+<rect x="568" y="463" width="31" height="31" rx="6" fill="#406a9f" stroke="none"/>
+<use href="#functions" x="575" y="470" width="17" height="17" class="icon" color="#fff"/>
+<text x="608" y="484" class="card-title">공개 조회 함수</text>
+<text x="569" y="510" class="detail">서버가 조회 전용 연결로 질의</text>
+<text x="569" y="532" class="code">DATABASE_URL</text>
+<rect x="1040" y="449" width="448" height="105" rx="12" fill="#f9fbfe" stroke="#dce6f0"/>
+<rect x="1054" y="463" width="31" height="31" rx="6" fill="#348171" stroke="none"/>
+<use href="#db" x="1061" y="470" width="17" height="17" class="icon" color="#fff"/>
+<text x="1094" y="484" class="card-title">Neon 공개 조회 역할</text>
+<text x="1055" y="510" class="detail">공개 공고·통계 뷰만 조회</text>
+<text x="1055" y="532" class="detail">개인 지원 정보와 작업 큐는 제공하지 않음</text>
+<path class="flow" d="M519 503L550 503"/>
+<path class="flow" d="M1005 503L1036 503"/>
+<rect x="68" y="569" width="448" height="106" rx="12" fill="#f9fbfe" stroke="#dce6f0"/>
+<rect x="82" y="583" width="31" height="31" rx="6" fill="#7751a9" stroke="none"/>
+<use href="#lock" x="89" y="590" width="17" height="17" class="icon" color="#fff"/>
+<text x="122" y="604" class="card-title">관리자 로그인</text>
+<text x="83" y="630" class="detail">/jobs에서 비밀번호 입력</text>
+<text x="83" y="652" class="detail">관리자 세션 쿠키로 후속 요청</text>
+<rect x="554" y="569" width="448" height="106" rx="12" fill="#f9fbfe" stroke="#dce6f0"/>
+<rect x="568" y="583" width="31" height="31" rx="6" fill="#406a9f" stroke="none"/>
+<use href="#functions" x="575" y="590" width="17" height="17" class="icon" color="#fff"/>
+<text x="608" y="604" class="card-title">Vercel 관리 API</text>
+<text x="569" y="630" class="code">DASHBOARD_PASSWORD · MANAGEMENT_DATABASE_URL</text>
+<text x="569" y="652" class="code">/api/manage/session · /api/manage/records</text>
+<rect x="1040" y="569" width="448" height="106" rx="12" fill="#f9fbfe" stroke="#dce6f0"/>
+<rect x="1054" y="583" width="31" height="31" rx="6" fill="#348171" stroke="none"/>
+<use href="#db" x="1061" y="590" width="17" height="17" class="icon" color="#fff"/>
+<text x="1094" y="604" class="card-title">Neon 개인 관리 역할</text>
+<text x="1055" y="630" class="detail">지원·전형·세션·Drive 링크 저장</text>
+<text x="1055" y="652" class="detail">작업 현황은 관리자에게 집계 뷰로만 제공</text>
+<path class="flow" d="M519 623L550 623"/>
+<path class="flow" d="M1005 623L1036 623"/>
+<text x="68" y="694" class="note">제출 서류 원본은 Google Drive에 있다. 사용자가 브라우저에서 링크를 열면 Drive 공유 권한으로 접근한다.</text>
+<rect x="45" y="727" width="1470" height="289" rx="18" fill="#fff" stroke="#d7e3ed"/>
+<text x="68" y="766" class="section">ChatGPT 사용자 → PLOG MCP OAuth 연결</text>
+<rect x="68" y="785" width="322" height="130" rx="12" fill="#f9fbfe" stroke="#dce6f0"/>
+<rect x="82" y="799" width="31" height="31" rx="6" fill="#406a9f" stroke="none"/>
+<use href="#browser" x="89" y="806" width="17" height="17" class="icon" color="#fff"/>
+<text x="122" y="820" class="card-title">ChatGPT PLOG 앱</text>
+<text x="83" y="846" class="code">MCP endpoint: /mcp</text>
+<text x="83" y="868" class="detail">보호 리소스 메타데이터에서</text>
+<text x="83" y="890" class="detail">OAuth 발급자와 범위를 확인</text>
+<rect x="434" y="785" width="322" height="130" rx="12" fill="#f9fbfe" stroke="#dce6f0"/>
+<rect x="448" y="799" width="31" height="31" rx="6" fill="#7751a9" stroke="none"/>
+<use href="#lock" x="455" y="806" width="17" height="17" class="icon" color="#fff"/>
+<text x="488" y="820" class="card-title">Neon Auth · 별도 프로젝트</text>
+<text x="449" y="846" class="detail">이메일 로그인과 사용자 동의</text>
+<text x="449" y="868" class="detail">ChatGPT에 액세스 토큰 발급</text>
+<text x="449" y="890" class="code">openid · offline_access</text>
+<rect x="800" y="785" width="322" height="130" rx="12" fill="#f9fbfe" stroke="#dce6f0"/>
+<rect x="814" y="799" width="31" height="31" rx="6" fill="#348171" stroke="none"/>
+<use href="#calendar" x="821" y="806" width="17" height="17" class="icon" color="#fff"/>
+<text x="854" y="820" class="card-title">ChatGPT가 MCP 호출</text>
+<text x="815" y="846" class="code">Authorization: Bearer &lt;OAuth token&gt;</text>
+<text x="815" y="868" class="detail">예약 작업은 연결된 앱을 통해 호출</text>
+<text x="815" y="890" class="detail">ChatGPT가 도구 목록을 미리 확인</text>
+<rect x="1166" y="785" width="322" height="130" rx="12" fill="#f9fbfe" stroke="#dce6f0"/>
+<rect x="1180" y="799" width="31" height="31" rx="6" fill="#7751a9" stroke="none"/>
+<use href="#lock" x="1187" y="806" width="17" height="17" class="icon" color="#fff"/>
+<text x="1220" y="820" class="card-title">Vercel MCP 인증</text>
+<text x="1181" y="846" class="detail">Neon Auth 공개 키로 서명 검증</text>
+<text x="1181" y="868" class="detail">발급자·사용자 ID·만료·범위와</text>
+<text x="1181" y="890" class="detail">MCP 리소스(audience)를 확인</text>
+<path class="flow" d="M393 850L430 850"/>
+<path class="flow" d="M759 850L796 850"/>
+<path class="flow" d="M1125 850L1162 850"/>
+<text x="68" y="948" class="note">PLOG_MCP_AUTH_ISSUER · PLOG_MCP_RESOURCE · PLOG_MCP_USER_ID는 Vercel에서 인증 대상을 지정한다.</text>
+<text x="68" y="974" class="note">OAuth는 MCP 호출 권한을 확인한다. DB는 서버의 AUTOMATION_DATABASE_URL로 Neon의 자동화 역할에 풀링 연결한다.</text>
+<text x="68" y="995" class="note">HTTP 배치 API나 JSON 중계는 별도의 AUTOMATION_API_KEY로 인증한다.</text>
+<rect x="45" y="1033" width="1470" height="485" rx="18" fill="#fff" stroke="#d7e3ed"/>
+<text x="68" y="1072" class="section">예약 프롬프트 → 채용 원문 → 검증·저장 → 중단 복구</text>
+<rect x="68" y="1091" width="322" height="142" rx="12" fill="#f9fbfe" stroke="#dce6f0"/>
+<rect x="82" y="1105" width="31" height="31" rx="6" fill="#348171" stroke="none"/>
+<use href="#calendar" x="89" y="1112" width="17" height="17" class="icon" color="#fff"/>
+<text x="122" y="1126" class="card-title">ChatGPT 예약 작업</text>
+<text x="83" y="1152" class="detail">08:50~21:50 KST, 시간마다 실행</text>
+<text x="83" y="1174" class="detail">프롬프트에 지역·직무·원문 기준 명시</text>
+<text x="83" y="1196" class="detail">실행당 작업을 최대 8건 가져옴</text>
+<rect x="434" y="1091" width="322" height="142" rx="12" fill="#f9fbfe" stroke="#dce6f0"/>
+<rect x="448" y="1105" width="31" height="31" rx="6" fill="#406a9f" stroke="none"/>
+<use href="#functions" x="455" y="1112" width="17" height="17" class="icon" color="#fff"/>
+<text x="488" y="1126" class="card-title">MCP 상태 조회·실행권</text>
+<text x="449" y="1152" class="code">get_daily_run_status</text>
+<text x="449" y="1174" class="code">claim_job_task</text>
+<text x="449" y="1196" class="detail">08:00·13:00·19:00 검색 회차와</text>
+<text x="449" y="1218" class="detail">기존 재검증 대상이 당일 큐에 생성</text>
+<rect x="800" y="1091" width="322" height="142" rx="12" fill="#f9fbfe" stroke="#dce6f0"/>
+<rect x="814" y="1105" width="31" height="31" rx="6" fill="#46546b" stroke="none"/>
+<use href="#web" x="821" y="1112" width="17" height="17" class="icon" color="#fff"/>
+<text x="854" y="1126" class="card-title">기업·채용 플랫폼 원문</text>
+<text x="815" y="1152" class="detail">ChatGPT가 검색하고 원문을 직접 확인</text>
+<text x="815" y="1174" class="detail">기업·직무·경력·모집 상태·마감 검증</text>
+<text x="815" y="1196" class="detail">출처 URL과 실제 확인 시각 기록</text>
+<rect x="1166" y="1091" width="322" height="142" rx="12" fill="#f9fbfe" stroke="#dce6f0"/>
+<rect x="1180" y="1105" width="31" height="31" rx="6" fill="#406a9f" stroke="none"/>
+<use href="#functions" x="1187" y="1112" width="17" height="17" class="icon" color="#fff"/>
+<text x="1220" y="1126" class="card-title">후보와 검증 결과 기록</text>
+<text x="1181" y="1152" class="code">checkpoint_job_task</text>
+<text x="1181" y="1174" class="detail">후보 URL을 찾는 즉시 남김</text>
+<text x="1181" y="1196" class="detail">확인 실패는 재시도, 제외는 근거 기록</text>
+<path class="flow" d="M393 1162L430 1162"/>
+<path class="flow" d="M759 1162L796 1162"/>
+<path class="flow" d="M1125 1162L1162 1162"/>
+<rect x="68" y="1269" width="322" height="140" rx="12" fill="#f9fbfe" stroke="#dce6f0"/>
+<rect x="82" y="1283" width="31" height="31" rx="6" fill="#406a9f" stroke="none"/>
+<use href="#functions" x="89" y="1290" width="17" height="17" class="icon" color="#fff"/>
+<text x="122" y="1304" class="card-title">저장 요청 고정</text>
+<text x="83" y="1330" class="code">checkpoint_job_task · prepare</text>
+<text x="83" y="1352" class="detail">검증 공고 한 건과 runId 고정</text>
+<text x="83" y="1374" class="detail">실행권을 확인해 오래된 작업 차단</text>
+<rect x="434" y="1269" width="322" height="140" rx="12" fill="#f9fbfe" stroke="#dce6f0"/>
+<rect x="448" y="1283" width="31" height="31" rx="6" fill="#406a9f" stroke="none"/>
+<use href="#functions" x="455" y="1290" width="17" height="17" class="icon" color="#fff"/>
+<text x="488" y="1304" class="card-title">Vercel에서 배치 저장</text>
+<text x="449" y="1330" class="code">persist_job_task</text>
+<text x="449" y="1352" class="detail">Neon 공고 자동화 역할로 연결</text>
+<text x="449" y="1374" class="detail">공고·배치 결과·작업 완료를 함께 커밋</text>
+<rect x="800" y="1269" width="322" height="140" rx="12" fill="#f9fbfe" stroke="#dce6f0"/>
+<rect x="814" y="1283" width="31" height="31" rx="6" fill="#348171" stroke="none"/>
+<use href="#db" x="821" y="1290" width="17" height="17" class="icon" color="#fff"/>
+<text x="854" y="1304" class="card-title">Neon에 저장되는 기록</text>
+<text x="815" y="1330" class="code">daily_runs · job_tasks</text>
+<text x="815" y="1352" class="detail">당일 큐·후보·실행권·작업 결과</text>
+<text x="815" y="1374" class="code">ingestion_runs: runId와 배치 처리 결과</text>
+<rect x="1166" y="1269" width="322" height="140" rx="12" fill="#f9fbfe" stroke="#dce6f0"/>
+<rect x="1180" y="1283" width="31" height="31" rx="6" fill="#348171" stroke="none"/>
+<use href="#calendar" x="1187" y="1290" width="17" height="17" class="icon" color="#fff"/>
+<text x="1220" y="1304" class="card-title">다음 실행에서 복구</text>
+<text x="1181" y="1330" class="detail">미완료 작업을 이어받음</text>
+<text x="1181" y="1352" class="detail">응답 유실 시 같은 runId로 재조회</text>
+<text x="1181" y="1374" class="code">get_job_batch_result</text>
+<path class="flow" d="M393 1340L430 1340"/>
+<path class="flow" d="M759 1340L796 1340"/>
+<path class="flow" d="M1125 1340L1162 1340"/>
+<path class="flow" d="M1327 1233V1250H229V1269"/>
+<text x="68" y="1441" class="note">백엔드는 미래 검색 회차를 포함한 작업 상태로 완료를 판정한다. ChatGPT의 응답 문구만으로 전체 완료를 처리하지 않는다.</text>
+<text x="68" y="1464" class="note">실행권 만료나 일시 오류는 15·30·60분 뒤 다시 가져올 수 있고, 실제 재시도는 이후 예약에서 진행된다.</text>
+<text x="68" y="1487" class="note">공개 화면은 공고와 통계를 제공한다. 큐 진행률·재시도·차단 현황은 관리자 화면에서 확인한다.</text>
+<text x="46" y="1551" class="note">PLOG · 상세 연결 흐름도</text>
+</svg>
