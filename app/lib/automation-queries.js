@@ -4,7 +4,7 @@ export async function readAutomationQueue(db, filters) {
     SELECT j.id::text AS "jobId", c.name AS "companyName", j.title, j.role_name AS "roleName",
         p.recruitment_round AS "recruitmentRound", j.effective_status AS "recruitmentStatus",
         j.verification_status AS "verificationStatus", j.last_verified_at AS "lastVerifiedAt",
-        j.last_verified_on AS "lastVerifiedOn", j.deadline_date AS "deadlineDate", j.deadline_at AS "deadlineAt",
+        j.last_verified_on AS "lastVerifiedOn", p.deadline_date AS "deadlineDate", p.deadline_at AS "deadlineAt",
         coalesce((SELECT jsonb_agg(jsonb_build_object(
             'platform',s.platform,'externalId',s.external_id,'url',s.source_url,'verifiedAt',s.verified_at
         ) ORDER BY s.id) FROM job_sources s WHERE s.job_id=j.id),'[]'::jsonb) AS sources

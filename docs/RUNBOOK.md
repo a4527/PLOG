@@ -3,9 +3,11 @@
 ## Vercel 배포
 
 1. Vercel 프로젝트의 **Settings → Build and Deployment**에서 **Other** 프리셋을 유지하고 **Root Directory**를 `app`으로 설정합니다. 이 설정은 다음 배포부터 적용됩니다. [Vercel 빌드 설정](https://vercel.com/docs/builds/configure-a-build#root-directory)
-2. 연결할 Neon 브랜치에 `app/db/001_initial.sql`, `app/db/002_management_sessions.sql`, `app/db/003_automation_round.sql`을 순서대로 적용합니다. 기존 Notion 데이터의 이관은 [Notion 데이터 이관](#notion-데이터-이관)을 따릅니다.
+2. 연결할 Neon 브랜치에 `app/db/001_initial.sql`, `app/db/002_management_sessions.sql`, `app/db/003_automation_round.sql`, `app/db/004_workspace_editors.sql`을 순서대로 적용합니다. 기존 Notion 데이터의 이관은 [Notion 데이터 이관](#notion-데이터-이관)을 따릅니다.
 3. 해당 환경의 서버 변수 `DATABASE_URL`에 Neon의 조회 전용 pooled 주소를 설정합니다. 개인 관리에는 `MANAGEMENT_DATABASE_URL`과 `DASHBOARD_PASSWORD`, 공고 자동화에는 `AUTOMATION_DATABASE_URL`과 `AUTOMATION_API_KEY`를 사용합니다. Preview는 개발 브랜치와 별도 시크릿을 사용합니다.
 4. 배포 후 `/api/health`의 200 응답과 대시보드의 공고 목록·분석 차트를 확인합니다.
+
+기존 DB에는 편집 기능을 배포하기 전에 `004_workspace_editors.sql`만 먼저 적용합니다. 역할이 이미 생성되어 있으면 마이그레이션이 `plog_preview_manager` 또는 `plog_prod_manager`에 옵션·수동 값 테이블의 권한을 부여합니다. 역할을 나중에 만들었으면 같은 SQL을 다시 적용합니다. 배포 후 공개 공고 목록과 관리자 셀 편집을 확인합니다.
 
 운영 프로젝트 `career-dashboard`는 `a4527/PLOG`의 `main`을 배포한다. 소스를 교체할 때는 운영 도메인을 유지하고 배포 커밋과 별칭을 대조한다. 대시보드, 공고 목록, 관리자 인증 경계, 자동화 인증과 Notion 임베드를 확인한다. [전환 진행 현황](PROGRESS.md#남은-작업)
 

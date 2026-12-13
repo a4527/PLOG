@@ -12,6 +12,8 @@
 
 - `feature/submitted-document-links`의 제출한 서류 링크 저장을 검토한다. 운영 DB 마이그레이션 없이 기존 관리자 API를 확장한다.
 
+- 태그·마감일 편집을 검토한다. 운영 반영은 `004_workspace_editors.sql` 적용과 앱 배포를 순서대로 진행한다.
+
 ## 현재 상태
 
 | 영역 | 상태 |

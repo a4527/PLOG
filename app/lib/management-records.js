@@ -1,19 +1,20 @@
 import { createHash } from 'node:crypto';
+import { jobWriteLock } from './job-write-lock.js';
 
-const id = value => typeof value === 'string' && /^[1-9]\d{0,18}$/.test(value) &&
+export const id = value => typeof value === 'string' && /^[1-9]\d{0,18}$/.test(value) &&
   BigInt(value) <= 9223372036854775807n;
 
 const short = value => value === null || (typeof value === 'string' && value.length <= 160);
 const notes = value => value === null || (typeof value === 'string' && value.length <= 120000);
 const checkbox = value => value === true || value === false || value === null;
 
-function dateOnly(value) {
+export function dateOnly(value) {
   return value === null || (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
     value.slice(0, 4) !== '0000' && !Number.isNaN(Date.parse(value)) &&
     new Date(value).toISOString().startsWith(value));
 }
 
-function dateTime(value) {
+export function dateTime(value) {
   return value === null || (typeof value === 'string' &&
     /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
     dateOnly(value.slice(0, 10)) && !Number.isNaN(Date.parse(value)));
@@ -101,22 +102,30 @@ export async function readManagement(db) {
             coalesce(event_on, (event_at AT TIME ZONE 'Asia/Seoul')::date) AS event_date
         FROM v_recruitment_calendar
     ) r), '[]'::jsonb) AS calendar`);
-  return record;
+  const {rows:tagOptions} = await db.query('SELECT field, label, color FROM workspace_tag_options ORDER BY field, label');
+  return {...record, tagOptions};
 }
 
 export async function writeManagement(db, method, body, change) {
-  if (method !== 'POST' || body.kind !== 'document') return (await db.query(change.statement, change.values)).rows[0];
+  const firstDocument = method === 'POST' && body.kind === 'document';
+  const manualDeadline = body.kind === 'job-field' && body.changes.field === 'deadline';
+  if (!firstDocument && !manualDeadline) return (await db.query(change.statement, change.values)).rows[0];
   const client = await db.connect();
   try {
     await client.query('BEGIN');
-    const jobId = body.changes.job_id;
-    await client.query("SELECT pg_advisory_xact_lock(hashtextextended('application-document:' || $1, 0))", [jobId]);
-    const { rows: [existing] } = await client.query(
-      'SELECT id::text FROM applications WHERE job_id = $1 ORDER BY id DESC LIMIT 1', [jobId],
-    );
-    const write = existing ? documentChange('PATCH', {
-      id:existing.id, changes:{document:body.changes.document},
-    }) : change;
+    let write = change;
+    if (manualDeadline) {
+      await client.query(jobWriteLock);
+    } else {
+      const jobId = body.changes.job_id;
+      await client.query("SELECT pg_advisory_xact_lock(hashtextextended('application-document:' || $1, 0))", [jobId]);
+      const { rows: [existing] } = await client.query(
+        'SELECT id::text FROM applications WHERE job_id = $1 ORDER BY id DESC LIMIT 1', [jobId],
+      );
+      if (existing) write = documentChange('PATCH', {
+        id:existing.id, changes:{document:body.changes.document},
+      });
+    }
     const { rows: [record] } = await client.query(write.statement, write.values);
     await client.query('COMMIT');
     return record;

@@ -1,6 +1,7 @@
 import { getManagementPool } from '../../lib/management-db.js';
 import { hasSession, isJsonRequest, sameOrigin, sessionHeaders } from '../../lib/management-session.js';
 import { managementChange, readManagement, writeManagement } from '../../lib/management-records.js';
+import { workspaceChange } from '../../lib/workspace-editors.js';
 
 export default async function handler(req, res) {
   sessionHeaders(res);
@@ -14,7 +15,8 @@ export default async function handler(req, res) {
     if (!await hasSession(db, req)) return res.status(401).json({ error: 'Sign in required' });
     if (req.method === 'GET') return res.status(200).json(await readManagement(db));
     if (!isJsonRequest(req)) return res.status(415).json({ error: 'JSON required' });
-    const change = managementChange(req.method, req.body);
+    const change = ['tag-option', 'job-field'].includes(req.body?.kind)
+      ? workspaceChange(req.method, req.body) : managementChange(req.method, req.body);
     if (!change) return res.status(400).json({ error: 'Invalid record' });
     const record = await writeManagement(db, req.method, req.body, change);
     return record

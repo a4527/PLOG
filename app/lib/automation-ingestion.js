@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { jobSchema } from './automation-contract.js';
 import { dutyCategories, normalizeTech, roleCategory, technologyCategory } from './job-taxonomy.js';
+import { jobWriteLock } from './job-write-lock.js';
 
-const lock = 'SELECT pg_advisory_xact_lock(7045392681)';
 const normalized = value => value.normalize('NFKC').replace(/\s+/g, ' ').trim().toLowerCase();
 
 const messages = {
@@ -212,7 +212,7 @@ export async function ingest(db, batch) {
   const client = await db.connect();
   try {
     await client.query('BEGIN');
-    await client.query(lock);
+    await client.query(jobWriteLock);
     const prior = (await client.query('SELECT request_sha256, result FROM ingestion_runs WHERE run_id=$1',[batch.runId])).rows[0];
     if (prior) {
       await client.query('COMMIT');
@@ -253,11 +253,11 @@ export async function closeExpired(db) {
   const client = await db.connect();
   try {
     await client.query('BEGIN');
-    await client.query(lock);
+    await client.query(jobWriteLock);
     const result = await client.query(`
-      UPDATE job_postings SET recruitment_status='closed',updated_at=now()
-      WHERE recruitment_status='open' AND (deadline_at <= now()
-        OR deadline_date < (now() AT TIME ZONE 'Asia/Seoul')::date)`);
+      UPDATE job_postings p SET recruitment_status='closed',updated_at=now()
+      FROM v_jobs j WHERE p.id=j.id AND p.recruitment_status='open'
+        AND j.effective_status='closed' AND NOT j.deadline_is_manual`);
     await client.query('COMMIT');
     return result.rowCount;
   } catch (error) {

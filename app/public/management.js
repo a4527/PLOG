@@ -12,7 +12,6 @@
   let view = 'all';
   let data;
   let sessionRevision = 0;
-  const pendingApplications = new Set();
 
   function feedback(text, error = false) {
     const message = editor.open ? el('editorMessage') : el('message');
@@ -37,6 +36,8 @@
   function signedOut() {
     sessionRevision++;
     data = undefined;
+    cellEditor.close();
+    jobOptions.custom = [];
     if (editor.open) editor.close();
     el('editorBody').replaceChildren();
     for (const id of ['applications','stages','calendar']) el(id).replaceChildren();
@@ -113,7 +114,8 @@
         const select = document.createElement('select');
         select.name = key;
         select.setAttribute('aria-label', label);
-        jobOptions.populate(select, options, current?.[key] ?? initial, key === 'status' ? '—' : undefined);
+        const value = key === 'status' ? jobOptions.applicationStatus(current?.[key] ?? initial) : current?.[key];
+        jobOptions.populate(select, jobOptions.values(key,options), value, key === 'status' ? '—' : undefined);
         wrapper.append(select);
         form.append(wrapper);
       }
@@ -281,8 +283,8 @@
       const lane = document.createElement('div');
       lane.className = 'lane';
       const heading = document.createElement('h3');
-      heading.append(jobOptions.chip(status));
-      lane.dataset.tone = jobOptions.tone(status);
+      heading.append(jobOptions.chip(status,'status'));
+      lane.dataset.tone = jobOptions.tone(status,'status');
       lane.append(heading);
       for (const record of data.applications) {
         if (record.status !== status) continue;
@@ -292,7 +294,7 @@
         const name = document.createElement('strong');
         name.textContent = title;
         card.append(name);
-        if (record.stage_label) card.append(jobOptions.chip(record.stage_label));
+        if (record.stage_label) card.append(jobOptions.chip(record.stage_label,'stage_label'));
         const date = record.applied_at ? kstDay.format(new Date(record.applied_at)) : record.applied_on;
         const attachmentCount = (record.attachment_count ?? 0) + (record.submitted_documents?.length ?? 0);
         if (date || attachmentCount) {
@@ -407,6 +409,7 @@
     const records = await api('records');
     if (revision !== sessionRevision) return;
     data = records;
+    jobOptions.custom = data.tagOptions ?? [];
     el('signIn').hidden = true;
     el('showLogin').hidden = true;
     el('logout').hidden = false;
@@ -437,29 +440,44 @@
   });
   document.addEventListener('edit-job', event => editJob(event.detail));
   document.addEventListener('edit-documents', event => editDocuments(event.detail));
-  document.addEventListener('edit-application-field', async event => {
-    const {job, record, key, value, select} = event.detail;
-    const previousValue = key === 'status' ? jobOptions.applicationStatus(record?.status) : record?.[key] ?? '';
-    const pending = record ? 'record-'+record.id : 'job-'+job.id;
-    if (!data || pendingApplications.has(pending)) {
-      select.value = previousValue;
-      select.disabled = false;
-      return;
+  document.addEventListener('edit-workspace-cell', event => {
+    if (!data) return;
+    const {anchor, job, label, field, value, values, record} = event.detail;
+    const applicationField = field === 'status' || field === 'stage_label';
+    async function update(payload, method = 'PATCH') {
+      try {
+        await api('records', method, payload);
+      } catch (error) {
+        if (error.message === '401') {
+          signedOut();
+          feedback(errorText(error),true);
+        }
+        throw error;
+      }
     }
-    pendingApplications.add(pending);
-    const changes = {[key]:value || null};
-    if (!record) changes.job_id = job.id;
-    try {
-      await api('records', record ? 'PATCH' : 'POST', {kind:'application', id:record?.id, changes});
+    async function saveValue(value, automatic = false) {
+      if (applicationField) {
+        if (!record && value === null) return;
+        const changes = {[field]:value};
+        if (!record) changes.job_id = job.id;
+        await update({kind:'application',id:record?.id,changes}, record ? 'PATCH' : 'POST');
+      } else {
+        await update({kind:'job-field',id:job.id,changes:automatic ? {field,automatic} : {field,value}});
+        document.dispatchEvent(new CustomEvent('refresh-jobs'));
+      }
       await load();
       feedback('저장했습니다.');
-    } catch (error) {
-      select.value = previousValue;
-      if (error.message === '401') signedOut();
-      feedback(errorText(error),true);
-    } finally {
-      pendingApplications.delete(pending);
-      select.disabled = false;
+    }
+    async function setColor(label, color) {
+      await update({kind:'tag-option',changes:{field,label,color}});
+      jobOptions.custom = [...jobOptions.custom.filter(item => item.field !== field || item.label !== label), {field,label,color}];
+      document.dispatchEvent(new CustomEvent('applications-changed', {detail:data.applications}));
+      renderBoard();
+    }
+    if (field === 'deadline') {
+      cellEditor.deadline({anchor,job,select:saveValue,automatic:() => saveValue(null,true)});
+    } else {
+      cellEditor.tags({anchor,label,field,value,values,select:saveValue,setColor});
     }
   });
   el('editor').addEventListener('close', () => {

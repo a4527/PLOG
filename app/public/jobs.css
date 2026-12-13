@@ -174,3 +174,73 @@ dialog::backdrop { background: #28203d77; }
 .submitted-files .source-url { margin-bottom: 4px; }
 .submitted-files button { min-height: 29px; white-space: nowrap; }
 .document-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; }
+
+.chip[data-tone="pink"] { background: #f7e4ef; color: #793e63; }
+.lane[data-tone="pink"] { background: #fcf3f8; }
+.lane[data-tone="amber"] { background: #fbf5eb; }
+
+.cell-trigger {
+  min-height: 30px;
+  padding: 2px;
+  border-color: transparent;
+  background: transparent;
+  text-align: left;
+}
+.cell-trigger .job-meta { padding-inline: 4px; }
+
+.cell-editor {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(340px, calc(100% - 16px));
+  max-height: calc(100dvh - 16px);
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 14px 40px #30244b36;
+}
+.cell-editor::backdrop { background: transparent; }
+.cell-editor header, .deadline-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.cell-editor h2 { font-size: 15px; }
+.cell-editor input[type="search"], .cell-editor input[type="date"] { width: 100%; }
+.cell-editor #cellEditorMessage:empty { display: none; }
+.cell-editor .tag-menu {
+  max-height: 235px;
+  overflow: auto;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.tag-menu li { display: flex; align-items: center; gap: 6px; }
+.tag-menu button, .tag-clear {
+  border-color: transparent;
+  background: transparent;
+  min-height: 31px;
+}
+.tag-menu .tag-choice { flex: 1; text-align: left; overflow-wrap: anywhere; }
+.tag-choice[aria-pressed="true"] { background: var(--accent-soft); }
+.tag-color, .tag-clear { color: var(--muted); font-size: 12px; }
+.cell-editor .tag-create { display: grid; align-items: start; }
+.tag-create fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.tag-create fieldset label { display: flex; align-items: center; }
+.tag-create input[type="radio"] { min-height: auto; accent-color: var(--accent); }
+.cell-editor .deadline-editor-form { display: grid; align-items: start; }
+.deadline-editor-form label { display: flex; align-items: center; }
+.deadline-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
+.deadline-grid span { color: var(--muted); font-size: 12px; }
+.deadline-grid button { padding: 3px; min-height: 30px; border-color: transparent; }
+.deadline-grid [aria-current="date"] { border-color: var(--accent); }
+.deadline-grid [aria-pressed="true"] { background: var(--accent); color: white; }

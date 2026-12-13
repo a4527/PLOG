@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>PLOG 채용공고</title>
   <script src="/job-options.js" defer></script>
+  <script src="/cell-editor.js" defer></script>
   <script src="/job-list.js" defer></script>
   <script src="/management.js" defer></script>
   <link rel="stylesheet" href="/plog.css">
@@ -117,6 +118,11 @@
     <h2 id="editorTitle"></h2>
     <div id="editorBody"></div>
     <form method="dialog"><button>닫기</button></form>
+  </dialog>
+  <dialog id="cellEditor" class="cell-editor" aria-labelledby="cellEditorTitle">
+    <header><h2 id="cellEditorTitle"></h2><button id="closeCellEditor" type="button" aria-label="편집 메뉴 닫기">닫기</button></header>
+    <div id="cellEditorBody"></div>
+    <p id="cellEditorMessage" class="error" role="alert"></p>
   </dialog>
 </main>
 </body>

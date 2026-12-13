@@ -47,6 +47,25 @@
     }
   }
 
+  function editCell(job, label, field, value, options, record) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'cell-trigger';
+    button.setAttribute('aria-label', [job.company, job.title, label].join(' '));
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.append(jobOptions.chip(value || '—', field));
+    if (field === 'deadline' && job.deadlineManual) {
+      const manual = document.createElement('span');
+      manual.className = 'job-meta';
+      manual.textContent = '수동';
+      button.append(manual);
+    }
+    button.addEventListener('click', () => document.dispatchEvent(new CustomEvent('edit-workspace-cell', {
+      detail:{anchor:button, job, label, field, value, values:options, record},
+    })));
+    return button;
+  }
+
   function renderJobs(data) {
     latest = data;
     rows.replaceChildren();
@@ -65,17 +84,8 @@
         ]) {
           const privateCell = row.insertCell();
           for (const record of records.length ? records : [null]) {
-            const select = document.createElement('select');
-            select.className = 'chip inline-option';
-            select.setAttribute('aria-label', job.company+' '+job.title+' '+label);
-            jobOptions.populate(select, options, record?.[key], key === 'status' ? '—' : undefined);
-            select.addEventListener('change', () => {
-              select.disabled = true;
-              document.dispatchEvent(new CustomEvent('edit-application-field', {
-                detail: {job, record, key, value:select.value, select},
-              }));
-            });
-            privateCell.append(select);
+            const value = key === 'status' ? jobOptions.applicationStatus(record?.[key]) : record?.[key];
+            privateCell.append(editCell(job,label,key,value,options,record));
           }
         }
       }
@@ -90,10 +100,16 @@
         open.addEventListener('click', () => document.dispatchEvent(new CustomEvent('edit-job', {detail:job})));
         title.replaceChildren(open);
       }
-      for (const value of [job.experience, job.recruitmentMethod, job.platform]) {
-        row.insertCell().append(jobOptions.chip(value || '—'));
+      for (const [field, label, value] of [
+        ['experience','경력 조건',job.experience], ['method','채용 방식',job.recruitmentMethod], ['platform','채용플랫폼',job.platform],
+      ]) {
+        row.insertCell().append(records
+          ? editCell(job,label,field,value,data.options?.[field] ?? [])
+          : jobOptions.chip(value || '—',field));
       }
-      cell(row, job.deadlineAt ? date.format(new Date(job.deadlineAt)) : (job.deadlineDate ?? '—'));
+      const deadline = job.deadlineAt ? date.format(new Date(job.deadlineAt)) : (job.deadlineDate ?? '—');
+      row.insertCell().append(records
+        ? editCell(job,'마감일','deadline',deadline,[]) : document.createTextNode(deadline));
       row.insertCell().append(sourceLink(job.sourceUrl) ?? document.createTextNode('—'));
       const recruitment = cell(row, recruitmentLabels[job.status],
         job.verification === 'verified' ? '원문 검증' : '원문 미확인');
@@ -166,6 +182,7 @@
     }
   }
 
+  document.addEventListener('refresh-jobs', () => loadJobs(page));
   document.addEventListener('applications-changed', event => {
     applications = event.detail;
     document.querySelectorAll('.private-column').forEach(column => { column.hidden = !applications; });

@@ -28,7 +28,9 @@ export function jobListQuery(filters) {
       WITH candidates AS (
           SELECT j.id, c.name AS company_name, j.title, j.role_name, j.experience_condition,
               j.entry_eligible, j.effective_status, j.verification_status, j.deadline_date, j.deadline_at,
-              j.created_at, j.recruitment_method, source.source_url, source.platform,
+              j.created_at, j.recruitment_method, source.source_url,
+              CASE WHEN j.platform_is_manual THEN j.manual_platform ELSE source.platform END AS platform,
+              j.deadline_is_manual,
               coalesce(j.deadline_at, ((j.deadline_date + 1)::timestamp AT TIME ZONE 'Asia/Seoul')) AS sort_deadline
           FROM v_jobs j JOIN companies c ON c.id = j.company_id
           LEFT JOIN LATERAL (
@@ -68,7 +70,7 @@ export function jobListQuery(filters) {
               'id', j.id::text, 'company', j.company_name, 'title', j.title, 'role', j.role_name,
               'experience', j.experience_condition, 'entryEligible', j.entry_eligible,
               'status', j.effective_status, 'verification', j.verification_status,
-              'deadlineDate', j.deadline_date, 'deadlineAt', j.deadline_at,
+              'deadlineDate', j.deadline_date, 'deadlineAt', j.deadline_at, 'deadlineManual', j.deadline_is_manual,
               'sourceUrl', j.source_url, 'platform', j.platform, 'recruitmentMethod', j.recruitment_method
           ) ORDER BY j.position), '[]'::jsonb) AS jobs
       FROM numbered j`,

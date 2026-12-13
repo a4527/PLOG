@@ -11,6 +11,9 @@
 
 - 지원 응답의 `submitted_documents`는 관리자에게만 내려가는 Google Drive 링크 목록입니다. `kind: "document"`의 `POST`는 `changes.job_id`와 `changes.document: {name, url}`을 받습니다. `PATCH`는 지원 기록 `id`와 함께 `changes.document`를 저장하거나 `changes.remove`의 링크 ID를 삭제합니다. 같은 지원 기록에 같은 URL을 다시 저장하면 이름을 갱신합니다.
 
+- 관리자 응답의 `tagOptions`를 사용해 태그의 이름과 색상을 표시합니다. `PATCH /api/manage/records`에서 `kind: "tag-option"`은 `changes: {field, label, color}`로 옵션을 저장하고, `kind: "job-field"`는 공고 `id`와 `changes: {field, value}`로 공고의 표시값을 수정합니다.
+- 마감일 편집의 `field`는 `deadline`입니다. `value: {date, at}`에서는 날짜와 시각 중 하나만 값이 있으며, `value: null`은 날짜 지우기, `automatic: true`는 수집한 마감일로 복귀를 의미합니다. 공개 목록의 `deadlineManual`은 수동 적용 여부입니다.
+
 ## 공고 자동화
 
 자동화 호출에는 `Authorization: Bearer <AUTOMATION_API_KEY>`를 사용한다. 자동화 DB 역할은 공고·분류·출처와 수신 이력만 읽거나 쓸 수 있다. 대시보드 조회와 관리자 세션에는 각각 별도 역할을 사용한다.
