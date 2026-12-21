@@ -59,6 +59,13 @@ node app/scripts/prepare-notion-import.mjs /private/snapshot.json /private/impor
 3. 운영에는 DB 마이그레이션을 먼저 적용합니다. 새 배포에서 관리자 현황과 MCP 도구를 확인한 뒤 기존 예약 한 개의 프롬프트를 [복구 모드 템플릿](operations/gpt-scheduled-task-prompt.md#중단-복구-모드)으로 바꿉니다. 예약은 Asia/Seoul 기준 시간별 실행을 사용합니다. PLOG 운영에서는 08:50~21:50에 매시간 50분에 실행하고 검색 회차는 08:00·13:00·19:00에 열립니다. 19시 이후 처리할 다음 실행도 확보합니다.
 4. 일시 중지할 때는 예약을 멈추거나 플래그를 끄고 재배포합니다. 작업 이력은 유지됩니다. 처리 불가 건과 이전 날짜 미완료 건은 로그인 후 채용공고의 **공고 수집 작업 현황**에서 확인합니다.
 
+### 증분 수집 전환
+
+- 기존 `005_automation_workflow.sql`이 적용된 환경에서 별도 DB 마이그레이션이나 유료 서비스를 추가하지 않는다. 검증된 PR을 병합하고 운영 배포와 MCP 응답을 확인한 뒤 동일한 예약의 프롬프트만 교체한다.
+- 첫 `claim_job_task`는 과거 검색 회차/일일 재검증 및 확인된 중복 후보를 `skipped`로 정리한다. 살아 있는 실행권은 취소하지 않는다. 과거 오류와 사유는 결과에 남는다. 실질적으로 접근할 수 없는 신규 후보는 `blocked`에 남고 7일 이상 지난 뒤 검색에서 재발견되면 재시도할 수 있다.
+- `v_jobs`의 마감일에 따른 표시 상태를 사용하므로 기존 공고에 매일 쓰지 않는다. 마감일 전 조기 종료, 연장은 자동으로 보장하지 않는다. 마감일 없는 검증 공고는 상태와 마감만 주 1회 확인한다.
+- 전환 검증: 상태 초기화와 검색 회차 3개, 신규 후보 중복 제외, 기존 고정 마감 공고의 재검증 미생성, 과거 미완료/처리 불가 건수, 공개 대시보드의 DB 집계를 전후 대조한다. 다른 모집 회차의 플랫폼 공고 ID를 합치지 않는다.
+
 ### Preview HTTP API 검증
 
 1. Preview 자동화 API 키와 Vercel 배포 보호에 필요한 인증을 실행 도구의 시크릿 저장소에 설정한다.
@@ -82,3 +89,4 @@ node app/scripts/send-automation-batch.mjs /private/verified-jobs.json
 ```
 
 필요한 환경 변수는 `PLOG_AUTOMATION_ORIGIN`과 `AUTOMATION_API_KEY`다. 보호된 Preview에서 Trusted Sources를 사용할 때는 `PLOG_VERCEL_TRUSTED_TOKEN`을 추가한다. HTTP 오류나 부분 실패 시 종료 코드가 0이 아니며 응답에서 실패한 인덱스를 확인할 수 있다.
+
