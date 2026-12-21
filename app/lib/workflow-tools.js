@@ -37,11 +37,12 @@ export function registerWorkflowTools(server, settings, auth, getDb, output, err
   };
   add('get_daily_run_status','Read the KST daily workflow summary and backlog. Does not create tasks.',
     z.object({}).strict(),readWorkflowSummary,true);
-  add('claim_job_task','Seed today once and claim one available search or verification task. A null task means stop this execution.',
+  add('claim_job_task','Claim one available new-posting search, candidate verification, or weekly deadline-unknown status-only check. Reconciles redundant queue entries. A null task means stop this execution.',
     z.object({}).strict(),claimWorkflowTask);
-  add('checkpoint_job_task','Record search candidates before continuing, finish search with evidence, defer failure, skip with evidence, or freeze one verified job for storage.',
+  add('checkpoint_job_task','Record deduplicated search candidates, finish search with evidence, defer failure, skip with evidence, or freeze one verified job. Existing status checks accept only deadline, recruitment status and source evidence.',
     z.object({...lease,checkpoint:action}).strict(),
     (db,{taskId,leaseToken,checkpoint}) => checkpointWorkflow(db,{taskId,leaseToken,...checkpoint}));
   add('persist_job_task','Persist the frozen job and its confirmed runId result atomically. Use get_job_batch_result if the reply is lost.',
     z.object(lease).strict(),persistWorkflowTask);
 }
+
