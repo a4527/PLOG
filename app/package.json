@@ -7,7 +7,7 @@
     "build": "esbuild auth/connect.js --bundle --minify --format=esm --outfile=public/automation-connect.bundle.js"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@neon/auth": "0.8.2",
     "jose": "6.3.1",
     "pg": "^8.23.1",
